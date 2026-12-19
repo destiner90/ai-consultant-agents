@@ -4,3 +4,4 @@ knowledge/past-proposals/*
 !knowledge/**/.gitkeep
 __pycache__/
 .pytest_cache/
+*.bundle
