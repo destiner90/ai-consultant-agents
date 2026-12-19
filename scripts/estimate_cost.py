@@ -16,10 +16,11 @@ HERE = Path(__file__).resolve().parent
 # 1회 작업당 토큰 프로파일 (가정값 — Claude Code 에이전트 루프 기준)
 # Claude Code는 매 턴 컨텍스트를 다시 보내므로 대부분이 cache_read로 잡힌다.
 JOB_PROFILES = {
-    "proposal": {   # 제안서 1건(15~25쪽 초안), ~25턴, 평균 컨텍스트 6만 토큰
-        "desc": "제안서 1건 초안",
-        "uncached_input": 30_000, "cache_write": 150_000, "cache_read": 1_500_000,
-        "output": 40_000, "web_searches": 10,
+    "proposal": {   # 실측 (2026-12-19, Opus 5.5, 가상 RFP, 10턴, 178초, $0.699, 25.6KB 초안)
+        "desc": "제안서 1건 초안 (실측)",
+        "uncached_input": 10, "cache_write": 35_625, "cache_read": 54_481,
+        "output": 18_935, "web_searches": 2,
+        "aux_haiku": {"input": 29_977, "output": 2_192},
     },
     "tech_radar": {  # 실측 (2026-12-19, Sonnet 5.5, 19턴, 97초, $0.348)
         "desc": "주간 테크 레이더 1회 (실측)",

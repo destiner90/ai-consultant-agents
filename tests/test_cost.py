@@ -60,3 +60,9 @@ def test_summarize_reads_claude_json_logs(tmp_path):
     assert abs(s["tech-radar"]["cost_usd"] - 2.0) < 1e-9
     assert s["tech-radar"]["web_searches"] == 3
     assert s["paper-writer"]["runs"] == 1
+
+
+def test_measured_proposal_matches_logged_cost():
+    from estimate_cost import JOB_PROFILES
+    # 실측 total_cost_usd = 0.6987299
+    assert abs(job_cost(JOB_PROFILES["proposal"], "opus", P) - 0.6987299) < 0.002
