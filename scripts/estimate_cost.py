@@ -33,10 +33,10 @@ JOB_PROFILES = {
         "uncached_input": 150_000, "cache_write": 800_000, "cache_read": 12_000_000,
         "output": 200_000, "web_searches": 60,
     },
-    "review": {     # 비판 검토 1회
-        "desc": "critic-reviewer 검토 1회",
-        "uncached_input": 20_000, "cache_write": 100_000, "cache_read": 800_000,
-        "output": 15_000, "web_searches": 0,
+    "review": {     # 실측 (2026-12-19, Sonnet 5.5, 제안서 검토, 7턴, 125초, $0.323)
+        "desc": "critic-reviewer 검토 1회 (실측)",
+        "uncached_input": 10, "cache_write": 37_089, "cache_read": 81_004,
+        "output": 16_691, "web_searches": 0,
     },
 }
 
