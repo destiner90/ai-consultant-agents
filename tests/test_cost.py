@@ -14,8 +14,23 @@ P = load_pricing()
 def test_job_cost_opus_matches_hand_calc():
     job = {"uncached_input": 1_000_000, "cache_write": 1_000_000, "cache_read": 1_000_000,
            "output": 1_000_000, "web_searches": 1000}
-    # 4 + 5 + 0.2 + 20 + 10
-    assert abs(job_cost(job, "opus", P) - 39.2) < 1e-9
+    # 4 + 5(5분 캐시) + 0.2 + 20 + 10
+    assert abs(job_cost(job, "opus", P, cache_key="cache_write_5m") - 39.2) < 1e-9
+    # 1시간 캐시(기본값)는 캐시 쓰기 $8
+    assert abs(job_cost(job, "opus", P) - 42.2) < 1e-9
+
+
+def test_measured_tech_radar_matches_logged_cost():
+    from estimate_cost import JOB_PROFILES
+    # 실측 total_cost_usd = 0.347774
+    assert abs(job_cost(JOB_PROFILES["tech_radar"], "sonnet", P) - 0.347774) < 0.002
+
+
+def test_summarize_counts_searches_from_model_usage(tmp_path):
+    log = tmp_path / "u.jsonl"
+    log.write_text(json.dumps({"agent": "x", "total_cost_usd": 1, "usage": {"server_tool_use": {"web_search_requests": 0}},
+                               "modelUsage": {"a": {"webSearchRequests": 0}, "b": {"webSearchRequests": 8}}}))
+    assert summarize(log)["x"]["web_searches"] == 8
 
 
 def test_batch_discount_halves_token_cost_not_search():

@@ -32,7 +32,11 @@ def summarize(path=LOG):
         a["output"] += u.get("output_tokens", 0)
         a["cache_read"] += u.get("cache_read_input_tokens", 0)
         a["cache_write"] += u.get("cache_creation_input_tokens", 0)
-        a["web_searches"] += (u.get("server_tool_use") or {}).get("web_search_requests", 0)
+        mu = r.get("modelUsage") or {}
+        if mu:  # 보조 모델(Haiku)이 한 검색까지 포함
+            a["web_searches"] += sum(m.get("webSearchRequests", 0) for m in mu.values())
+        else:
+            a["web_searches"] += (u.get("server_tool_use") or {}).get("web_search_requests", 0)
         a["turns"] += r.get("num_turns", 0) or 0
         a["minutes"] += (r.get("duration_ms", 0) or 0) / 60000
     return dict(agg)

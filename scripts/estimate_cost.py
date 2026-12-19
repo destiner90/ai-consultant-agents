@@ -21,10 +21,11 @@ JOB_PROFILES = {
         "uncached_input": 30_000, "cache_write": 150_000, "cache_read": 1_500_000,
         "output": 40_000, "web_searches": 10,
     },
-    "tech_radar": {  # 주간 브리핑 1회, ~30턴, 검색 40회
-        "desc": "주간 테크 레이더 1회",
-        "uncached_input": 40_000, "cache_write": 200_000, "cache_read": 2_100_000,
-        "output": 30_000, "web_searches": 40,
+    "tech_radar": {  # 실측 (2026-12-19, Sonnet 5.5, 19턴, 97초, $0.348)
+        "desc": "주간 테크 레이더 1회 (실측)",
+        "uncached_input": 16, "cache_write": 33_074, "cache_read": 106_930,
+        "output": 10_405, "web_searches": 8,
+        "aux_haiku": {"input": 154_455, "output": 10_515},
     },
     "paper": {      # 논문 1편(기획~초안~점검, 여러 세션 합계), ~120턴
         "desc": "논문 1편 (여러 세션 합계)",
@@ -80,14 +81,19 @@ def load_pricing(path=HERE / "pricing.json"):
     return json.loads(Path(path).read_text())
 
 
-def job_cost(job, model, pricing, batch=False):
+def job_cost(job, model, pricing, batch=False, cache_key="cache_write_1h"):
     p = pricing["usd_per_mtok"][model]
     tokens = (
         job["uncached_input"] * p["input"]
-        + job["cache_write"] * p["cache_write_5m"]
+        + job["cache_write"] * p.get(cache_key, p["cache_write_5m"])
         + job["cache_read"] * p["cache_read"]
         + job["output"] * p["output"]
     ) / 1_000_000
+    # Claude Code가 웹 검색 등 보조 작업을 Haiku에 맡기는 분량
+    aux = job.get("aux_haiku")
+    if aux:
+        h = pricing["usd_per_mtok"]["haiku"]
+        tokens += (aux["input"] * h["input"] + aux["output"] * h["output"]) / 1_000_000
     if batch:
         tokens *= pricing["batch_discount"]
     search = job["web_searches"] * pricing["web_search_usd_per_1000"] / 1000
