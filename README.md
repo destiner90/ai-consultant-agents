@@ -1,1 +1,80 @@
-# ai-consultant-agents
+# AI 컨설턴트 에이전트 3종 (+검토 에이전트)
+
+| 에이전트 | 역할 | 기본 모델 |
+|---|---|---|
+| `proposal-writer` | 컨설팅 제안서·SOW·보고서 | Opus 5.5 |
+| `tech-radar` | 신기술 동향 + FDE 필요 기술·학습 로드맵 | Sonnet 5.5 |
+| `paper-writer` | 학회 투고처 선정 → 초안 → 투고 점검 → rebuttal | Opus 5.5 |
+| `critic-reviewer` | 위 산출물을 평가위원·심사위원 관점으로 검토 | Sonnet 5.5 |
+
+모델은 각 `.claude/agents/*.md`의 `model:` 줄만 바꾸면 된다.
+
+## 1. 구현 방식: 무엇이 가장 좋은가
+
+| 방식 | 장점 | 단점 | 판단 |
+|---|---|---|---|
+| **A. Claude Code 서브에이전트 + 스킬** (이 저장소) | 코드가 거의 없음(마크다운 파일). 파일 읽기·쓰기·웹검색 도구 내장. 구독 정액으로 사용 가능 | 대화형 위주. 무인 자동화는 `claude -p` 스크립트로 해결 | **권장: 지금 바로 시작** |
+| B. Claude Agent SDK (Python/TS) | A와 같은 하네스를 코드로 제어, 사내 시스템 연동 쉬움 | 개발·유지보수 필요, API 종량 과금 | A가 한계에 닿으면 이전 |
+| C. Claude Managed Agents | Anthropic이 실행 환경 호스팅, 스케줄 배포 내장 | 베타, 토큰 + 세션 $0.08/시간, 세션 기록이 클라우드에 남음 | 팀 공유·서버 자동화가 필요할 때 |
+| D. 로컬 오픈모델(Ollama 등) | 데이터가 밖으로 나가지 않음 | GPU 구입비, 제안서·논문 품질 격차, 웹 리서치 직접 구현 | 기밀 데이터 전처리 등 보조용 |
+
+**결론:** A로 시작해서 실제 사용량을 측정(`logs/usage.jsonl`)한 다음, 측정값을 보고 구독 플랜이나 API 중 하나를 고른다. 고객 기밀 문서를 외부로 보낼 수 없는 과제에만 D를 보조로 붙인다.
+
+## 2. 설치 (내 PC)
+
+```bash
+npm install -g @anthropic-ai/claude-code
+```
+
+```bash
+cd ai-consultant-agents && claude
+```
+
+처음 실행할 때 claude.ai 구독 계정으로 로그인한다(Pro/Max/Ultra). API 종량 과금으로 쓰려면 Console 계정으로 로그인하거나 `ANTHROPIC_API_KEY`를 설정한다.
+
+## 3. 사용법
+
+대화형 (Claude Code 안에서):
+```
+proposal-writer 에이전트로 knowledge/rfp_A사.pdf 기반 제안서 초안 만들어줘
+tech-radar로 이번 주 브리핑
+paper-writer로 지난 RAG 프로젝트를 산업 트랙 논문으로 기획해줘
+critic-reviewer로 outputs/proposals/2026-12-19_A사_문서AI.md 검토
+```
+
+무인 실행 + 비용 기록:
+```bash
+scripts/run_agent.sh tech-radar "이번 주 AI 에이전트 분야 주간 브리핑" 4
+```
+
+```bash
+python3 scripts/cost_report.py
+```
+
+매주 월요일 오전 8시 자동 실행 (macOS/Linux cron):
+```bash
+(crontab -l 2>/dev/null; echo "0 8 * * 1 $PWD/scripts/weekly_radar.sh") | crontab -
+```
+Windows는 작업 스케줄러에서 WSL 또는 Git Bash로 `scripts/weekly_radar.sh`를 등록한다.
+
+## 4. 폴더 구조
+```
+CLAUDE.md                  공통 규칙 (출처 표기, 기밀 보호, 날조 금지)
+.claude/agents/            에이전트 4개
+.claude/skills/            제안서 목차·테크레이더 형식·논문 투고 가이드
+templates/                 제안서·논문 템플릿
+knowledge/                 내 자료 (회사 소개, 과거 제안서, 논문 PDF) - git 제외
+outputs/                   결과물
+scripts/                   실행·비용 측정·비용 추정
+logs/usage.jsonl           실행별 실측 토큰·비용
+```
+
+## 5. 비용
+[docs/COST_ANALYSIS.md](docs/COST_ANALYSIS.md)에 정리했다. 요약하면 이렇다.
+- 권장 구성으로 월 제안서 4건, 주간 리포트 4회, 논문 0.5편, 검토 8회를 하면 **API 환산 월 약 $24 (약 3.4만 원)**.
+- 정액 구독은 Pro $20, Max $100, Ultra $200. 다만 구독에는 사용량 한도가 있어서 실측 로그로 판단해야 한다.
+
+## 6. 테스트
+```bash
+python3 -m pytest -q tests
+```

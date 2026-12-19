@@ -1,0 +1,14 @@
+{
+  "_source": "https://platform.claude.com/docs/en/about-claude/pricing 및 https://claude.com/pricing (2026-12-19 확인). 가격이 바뀌면 이 파일만 고치면 된다.",
+  "usd_per_mtok": {
+    "opus":   {"model_id": "claude-opus-5-5",   "input": 4.00, "cache_write_5m": 5.00,  "cache_read": 0.20, "output": 20.00},
+    "sonnet": {"model_id": "claude-sonnet-5-5", "input": 2.00, "cache_write_5m": 2.50,  "cache_read": 0.10, "output": 10.00},
+    "haiku":  {"model_id": "claude-haiku-5-5",  "input": 0.10, "cache_write_5m": 0.125, "cache_read": 0.01, "output": 0.50,
+               "_note": "프롬프트 10만 토큰 이하 가격. 초과 시 input 0.50 / output 2.50"}
+  },
+  "web_search_usd_per_1000": 10.0,
+  "batch_discount": 0.5,
+  "subscriptions_usd_per_month": {"pro": 20, "max": 100, "ultra": 200},
+  "krw_per_usd": 1400,
+  "_krw_note": "환율은 가정값. 실제 환율로 바꿔서 쓸 것."
+}

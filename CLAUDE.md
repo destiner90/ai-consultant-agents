@@ -1,0 +1,22 @@
+# AI 컨설턴트 에이전트 워크스페이스
+
+이 폴더는 AI 컨설턴트/FDE(Forward Deployed Engineer) 업무를 돕는 에이전트 모음이다.
+Claude Code에서 이 폴더를 열면 아래 서브에이전트와 스킬이 자동으로 로드된다.
+
+## 사용자
+- 직무: AI 컨설턴트, 고객사 현장에 투입되는 FDE 역할 병행
+- 산출물 언어: 기본 한국어. 학회 논문은 투고처 언어(대개 영어)를 따른다.
+
+## 에이전트 (`.claude/agents/`)
+| 이름 | 하는 일 | 결과 저장 위치 |
+|---|---|---|
+| `proposal-writer` | 컨설팅 제안서·SOW·보고서 초안 | `outputs/proposals/` |
+| `tech-radar` | 신기술 동향 + FDE 필요 기술 정리 | `outputs/tech-radar/` |
+| `paper-writer` | 학회 논문 기획·초안·투고 준비 | `outputs/papers/` |
+| `critic-reviewer` | 위 산출물을 고객/심사위원 관점에서 비판 검토 | 원본 옆 `*.review.md` |
+
+## 공통 규칙
+- 사실·수치·인용에는 출처(URL 또는 `knowledge/` 파일 경로)를 단다. 출처 없는 수치는 `[확인 필요]`로 표시한다.
+- 고객사 기밀(`knowledge/company/`, `knowledge/past-proposals/`)은 웹 검색 질의에 넣지 않는다.
+- 산출물 파일명: `YYYY-MM-DD_<주제>.md`
+- 존재하지 않는 논문·통계·고객 사례를 만들어내지 않는다. 모르면 모른다고 쓴다.
