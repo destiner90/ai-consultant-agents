@@ -72,3 +72,11 @@ def test_measured_review_matches_logged_cost():
     from estimate_cost import JOB_PROFILES
     # 실측 total_cost_usd = 0.3233864
     assert abs(job_cost(JOB_PROFILES["review"], "sonnet", P) - 0.3233864) < 0.002
+
+
+def test_measured_paper_plan_matches_logged_cost():
+    from estimate_cost import JOB_PROFILES, PAPER_SESSIONS
+    # 실측 total_cost_usd = 1.0573783
+    one = job_cost(JOB_PROFILES["paper_plan"], "opus", P)
+    assert abs(one - 1.0573783) < 0.002
+    assert abs(job_cost(JOB_PROFILES["paper"], "opus", P) - one * PAPER_SESSIONS) < 1e-6

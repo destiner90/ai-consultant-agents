@@ -28,16 +28,25 @@ JOB_PROFILES = {
         "output": 10_405, "web_searches": 8,
         "aux_haiku": {"input": 154_455, "output": 10_515},
     },
-    "paper": {      # 논문 1편(기획~초안~점검, 여러 세션 합계), ~120턴
-        "desc": "논문 1편 (여러 세션 합계)",
-        "uncached_input": 150_000, "cache_write": 800_000, "cache_read": 12_000_000,
-        "output": 200_000, "web_searches": 60,
+    "paper_plan": {  # 실측 (2026-12-19, Opus 5.5, 투고처 선정+기여 정리, 27턴, 182초, $1.057)
+        "desc": "논문 1~2단계 (투고처+기여 정리, 실측)",
+        "uncached_input": 24, "cache_write": 60_357, "cache_read": 398_134,
+        "output": 15_929, "web_searches": 15,
+        "aux_haiku": {"input": 198_780, "output": 12_683},
     },
     "review": {     # 실측 (2026-12-19, Sonnet 5.5, 제안서 검토, 7턴, 125초, $0.323)
         "desc": "critic-reviewer 검토 1회 (실측)",
         "uncached_input": 10, "cache_write": 37_089, "cache_read": 81_004,
         "output": 16_691, "web_searches": 0,
     },
+}
+
+# 논문 1편 전체 = 1~2단계 실측 세션 x PAPER_SESSIONS (관련연구, 초안, 점검, rebuttal 포함 가정)
+PAPER_SESSIONS = 5
+JOB_PROFILES["paper"] = {
+    "desc": f"논문 1편 전체 (1~2단계 실측 x {PAPER_SESSIONS}세션, 추정)",
+    **{k: v * PAPER_SESSIONS for k, v in JOB_PROFILES["paper_plan"].items() if k not in ("desc", "aux_haiku")},
+    "aux_haiku": {k: v * PAPER_SESSIONS for k, v in JOB_PROFILES["paper_plan"]["aux_haiku"].items()},
 }
 
 # 월간 작업량 시나리오 (에이전트별 모델 배정)
