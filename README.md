@@ -51,6 +51,8 @@ scripts/run_agent.sh tech-radar "이번 주 AI 에이전트 분야 주간 브리
 python3 scripts/cost_report.py
 ```
 
+테크 레이더 조사 범위는 `knowledge/radar_focus.md`에서 정한다. "직접 지정" 절은 내가 고치고, "자동" 절은 에이전트가 최근 제안서에서 뽑은 기술과 다음 주 추적 항목으로 매번 갱신한다.
+
 매주 월요일 오전 8시 자동 실행 (macOS/Linux cron):
 ```bash
 (crontab -l 2>/dev/null; echo "0 8 * * 1 $PWD/scripts/weekly_radar.sh") | crontab -
