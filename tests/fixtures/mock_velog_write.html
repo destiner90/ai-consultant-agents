@@ -21,5 +21,16 @@
   // CodeMirror 5가 래퍼 요소에 인스턴스를 붙이는 방식을 흉내 낸다
   const el = document.getElementById('cm');
   el.CodeMirror = { v: '', setValue(x) { this.v = x; el.textContent = x; }, getValue() { return this.v; } };
+  // velog처럼 그림을 붙여넣기/끌어놓기하면 서버에 올린 척하고 ![](주소)를 본문에 넣는다
+  window.uploads = [];
+  function onFiles(files) {
+    for (const f of files) {
+      window.uploads.push(f.name);
+      const cm = el.CodeMirror;
+      cm.setValue(cm.getValue() + `![](https://velog.velcdn.com/images/mock/${f.name})\n`);
+    }
+  }
+  window.addEventListener('paste', (e) => { if (window.blockPaste) return; const fs = e.clipboardData && e.clipboardData.files; if (fs && fs.length) { e.preventDefault(); onFiles(fs); } });
+  window.addEventListener('drop', (e) => { e.preventDefault(); const fs = e.dataTransfer && e.dataTransfer.files; if (fs && fs.length) onFiles(fs); });
 </script>
 </body></html>

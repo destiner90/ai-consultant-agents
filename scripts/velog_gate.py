@@ -13,9 +13,26 @@ from graph_tool import parse_frontmatter  # noqa: E402
 
 MIN_BODY_CHARS = 2500
 BANNED = ["[확인 필요]", "TODO", "\\TODO", "[합의 필요]"]
+MIN_IMAGES = 2          # 그림 최소 개수 (사용자 요청: 그림이 많은 글)
+MIN_EN_WORDS = 25       # 해외 독자용 영어 요약 최소 단어 수
+IMG_RE = re.compile(r"!\[([^\]]*)\]\(([^)\s]+)\)")
 
 
-def check_post(text):
+def en_summary_words(body):
+    """'EN summary'가 든 인용 단락의 영어 단어 수."""
+    lines = body.splitlines()
+    for i, line in enumerate(lines):
+        if re.search(r"EN summary", line, re.I):
+            block = [line]
+            for nxt in lines[i + 1:]:
+                if not nxt.startswith(">") or not nxt.strip(">").strip():
+                    break
+                block.append(nxt)
+            return len(re.findall(r"[A-Za-z][A-Za-z'-]+", " ".join(block)))
+    return 0
+
+
+def check_post(text, base_dir=None):
     meta, body = parse_frontmatter(text)
     fails = []
     title = meta.get("title") if isinstance(meta.get("title"), str) else ""
@@ -49,6 +66,16 @@ def check_post(text):
     n = len(re.sub(r"\s+", "", body))
     if n < MIN_BODY_CHARS:
         fails.append(f"본문이 짧음 ({n}자 < {MIN_BODY_CHARS}자, 공백 제외)")
+    images = IMG_RE.findall(body)
+    if len(images) < MIN_IMAGES:
+        fails.append(f"그림 {MIN_IMAGES}개 이상 필요 (현재 {len(images)}개)")
+    for alt, src in images:
+        if not alt.strip():
+            fails.append(f"그림 대체 텍스트(alt) 없음: {src}")
+        if base_dir is not None and not re.match(r"(?i)^(https?|data):", src) and not (Path(base_dir) / src).is_file():
+            fails.append(f"그림 파일 없음: {src}")
+    if en_summary_words(body) < MIN_EN_WORDS:
+        fails.append(f"해외 독자용 '> **EN summary**' 단락 없음 또는 {MIN_EN_WORDS}단어 미만")
     for b in BANNED:
         if b in body or b in title:
             fails.append(f"남은 표시 있음: {b}")
@@ -59,7 +86,8 @@ def main(argv):
     if len(argv) < 2:
         print(__doc__)
         return 1
-    fails = check_post(Path(argv[1]).read_text(encoding="utf-8"))
+    path = Path(argv[1])
+    fails = check_post(path.read_text(encoding="utf-8"), base_dir=path.parent)
     if fails:
         print("발행 불가:")
         for f in fails:

@@ -7,3 +7,11 @@
 - [ ] 2026-12-20 | 3.95 | mcp-otel-tracing-grafana | MCP 서버 호출을 OpenTelemetry로 추적하기: traceparent 전파부터 Grafana 대시보드까지 | outputs/velog/candidates/2026-12-20.md
 - [ ] 2026-12-20 | 3.95 | hwp-rag-parsing-options | HWP·HWPX를 RAG에 넣는 방법 4가지 비교: 변환, 전용 파서, 직접 파싱 | outputs/velog/candidates/2026-12-20.md
 - [ ] 2026-12-20 | 3.85 | llm-judge-validation-korean | LLM-as-a-judge를 믿어도 될까? 사람 라벨 50개로 judge 검증하는 법 | outputs/velog/candidates/2026-12-20.md
+- [ ] 2026-12-20 | 4.55 | skills-vs-mcp-vs-plugins-layers | Skills vs MCP vs Plugins: 연결·절차·패키징, 세 계층을 한 장으로 구분하기 | outputs/velog/candidates/2026-12-20_ai-trends.md
+- [ ] 2026-12-20 | 4.45 | context-engineering-practical-guide | 컨텍스트 엔지니어링이란? 프롬프트 엔지니어링과 다른 점을 도식으로 정리 | outputs/velog/candidates/2026-12-20_ai-trends.md
+- [ ] 2026-12-20 | 4.40 | workflow-vs-agent-vs-multi-agent-decision | 워크플로로 충분한가, 에이전트가 필요한가? 멀티 에이전트까지 한 장의 결정 흐름도 | outputs/velog/candidates/2026-12-20_ai-trends.md
+- [ ] 2026-12-20 | 4.30 | rag-evolution-hybrid-graph-agentic-router | RAG vs GraphRAG vs 에이전틱 RAG: 질문 유형으로 고르는 선택 가이드 | outputs/velog/candidates/2026-12-20_ai-trends.md
+- [ ] 2026-12-20 | 4.20 | mcp-lethal-trifecta-defense-map | MCP 에이전트는 왜 위험한가: lethal trifecta 3요소와 끊는 위치 도식 | outputs/velog/candidates/2026-12-20_ai-trends.md
+- [ ] 2026-12-20 | 3.65 | korea-ai-basic-act-vs-eu-ai-act-table | 한국 AI 기본법 vs EU AI Act: 고영향·고위험, 의무, 제재를 한 표로 비교 | outputs/velog/candidates/2026-12-20_ai-trends.md
+- [ ] 2026-12-20 | 3.55 | spec-driven-vs-vibe-coding-flow | Vibe coding에서 Spec-driven development로: 단계 흐름과 선택 기준 | outputs/velog/candidates/2026-12-20_ai-trends.md
+- [ ] 2026-12-20 | 3.50 | agent-memory-types-diagram | 에이전트 메모리 4종류: 단기·에피소드·의미·절차 기억을 설계로 풀기 | outputs/velog/candidates/2026-12-20_ai-trends.md

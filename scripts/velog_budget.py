@@ -90,8 +90,19 @@ def plan(today, records, cfg, pending, published):
 
 def load():
     cfg = json.loads((ROOT / "config/velog_budget.json").read_text(encoding="utf-8"))
-    log = ROOT / "logs/usage.jsonl"
-    records = [json.loads(l) for l in log.read_text(encoding="utf-8").splitlines() if l.strip()] if log.exists() else []
+    records, seen = [], set()
+    for log in (ROOT / "logs/usage.jsonl", ROOT / "outputs/velog/usage.jsonl"):  # 이 PC 기록 + git 장부
+        if not log.exists():
+            continue
+        for line in log.read_text(encoding="utf-8").splitlines():
+            if not line.strip():
+                continue
+            r = json.loads(line)
+            key = r.get("session_id") or (r.get("agent"), r.get("ts"), r.get("total_cost_usd"))
+            if key in seen:
+                continue
+            seen.add(key)
+            records.append(r)
     q = ROOT / "outputs/velog/queue.md"
     pending = sum(1 for l in q.read_text(encoding="utf-8").splitlines() if l.startswith("- [ ]")) if q.exists() else 0
     done = ROOT / "logs/velog_published.txt"

@@ -100,6 +100,53 @@ async function launch(profileDir, headless) {
 
 const button = (page, name) => page.locator("button", { hasText: name });
 
+// ---------- 그림 ----------
+// 본문의 로컬 그림 ![alt](images/x.png)을 찾는다. http(s) 주소는 그대로 둔다.
+export function findLocalImages(body, baseDir) {
+  const out = [];
+  for (const m of body.matchAll(/!\[([^\]]*)\]\(([^)\s]+)\)/g)) {
+    const src = m[2];
+    if (/^(https?:|data:)/i.test(src)) continue;
+    out.push({ md: m[0], alt: m[1], src, abs: path.resolve(baseDir, src) });
+  }
+  return out;
+}
+
+const MIME = { ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".gif": "image/gif", ".webp": "image/webp", ".svg": "image/svg+xml" };
+
+async function editorValue(page) {
+  return page.evaluate(() => {
+    const el = document.querySelector(".CodeMirror");
+    if (el && el.CodeMirror) return el.CodeMirror.getValue();
+    return (el && el.innerText) || "";
+  });
+}
+
+// velog 에디터는 그림을 붙여넣기(paste)·끌어놓기(drop)하면 velog 서버에 올리고 ![](주소)를 본문에 넣는다.
+// 그 동작을 그대로 흉내 내고, 새로 생긴 주소를 읽어 온다. 실패하면 null.
+export async function uploadImage(page, absPath, { timeout = 20000 } = {}) {
+  const before = new Set([...(await editorValue(page)).matchAll(/\]\((https?:[^)\s]+)\)/g)].map((m) => m[1]));
+  const payload = { b64: fs.readFileSync(absPath).toString("base64"), name: path.basename(absPath), mime: MIME[path.extname(absPath).toLowerCase()] || "application/octet-stream" };
+  for (const how of ["paste", "drop"]) {
+    await page.evaluate(({ b64, name, mime, how }) => {
+      const bin = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+      const dt = new DataTransfer();
+      dt.items.add(new File([bin], name, { type: mime }));
+      const target = document.querySelector(".CodeMirror textarea") || document.querySelector(".CodeMirror") || document.body;
+      if (target.focus) target.focus();
+      if (how === "paste") target.dispatchEvent(new ClipboardEvent("paste", { clipboardData: dt, bubbles: true, cancelable: true }));
+      else for (const type of ["dragenter", "dragover", "drop"]) target.dispatchEvent(new DragEvent(type, { dataTransfer: dt, bubbles: true, cancelable: true }));
+    }, { ...payload, how });
+    const end = Date.now() + timeout / 2;
+    while (Date.now() < end) {
+      await page.waitForTimeout(500);
+      const urls = [...(await editorValue(page)).matchAll(/\]\((https?:[^)\s]+)\)/g)].map((m) => m[1]).filter((u) => !before.has(u));
+      if (urls.length) return urls[urls.length - 1];
+    }
+  }
+  return null;
+}
+
 export async function post({ file, mode = "draft", profileDir, writeUrl = "https://velog.io/write", headless = false, keepOpen = true, log = console.log }) {
   const p = parseVelog(fs.readFileSync(file, "utf8"));
   if (mode === "publish") {
@@ -126,13 +173,29 @@ export async function post({ file, mode = "draft", profileDir, writeUrl = "https
 
     // CodeMirror 5는 래퍼 요소에 인스턴스를 붙여 둔다. 없으면 키보드로 붙여 넣는다.
     await page.locator(SEL.editor).first().waitFor({ state: "attached", timeout: 10000 });
+
+    // 그림을 먼저 velog에 올리고, 본문의 로컬 경로를 velog 주소로 바꾼다.
+    let body = p.body;
+    const images = findLocalImages(body, path.dirname(path.resolve(file)));
+    const failedImages = [];
+    for (const img of images) {
+      const url = fs.existsSync(img.abs) ? await uploadImage(page, img.abs) : null;
+      if (url) body = body.split(`](${img.src})`).join(`](${url})`);
+      else { failedImages.push(img.src); body = body.split(img.md).join(`> 🖼 그림 자리: ${img.alt || img.src} (직접 끌어다 넣기: ${img.src})`); }
+    }
+    if (images.length) log(`· 그림: ${images.length - failedImages.length}/${images.length}개 업로드${failedImages.length ? ` (실패: ${failedImages.join(", ")})` : ""}`);
+
     const viaApi = await page.evaluate((body) => {
       const el = document.querySelector(".CodeMirror");
       if (el && el.CodeMirror) { el.CodeMirror.setValue(body); return true; }
       return false;
-    }, p.body);
-    if (!viaApi) { await page.locator(SEL.editor).first().click(); await page.keyboard.insertText(p.body); }
-    log(`· 본문: ${p.body.length}자 (${viaApi ? "에디터 API" : "키보드 입력"})`);
+    }, body);
+    if (!viaApi) {
+      await page.locator(SEL.editor).first().click();
+      await page.keyboard.press(process.platform === "darwin" ? "Meta+A" : "Control+A");
+      await page.keyboard.insertText(body);
+    }
+    log(`· 본문: ${body.length}자 (${viaApi ? "에디터 API" : "키보드 입력"})`);
 
     if (mode === "draft") {
       await button(page, SEL.draftButton).first().click();
@@ -163,6 +226,36 @@ export async function post({ file, mode = "draft", profileDir, writeUrl = "https
   return { post: p, result, ctx, page };
 }
 
+// 아직 올리지 않은 글(logs/velog_published.txt에 없는 글)을 모두 임시저장한다.
+//   node scripts/velog_publish.mjs drafts [폴더] [--limit=10] [--dry-run]
+export function pendingPosts(dir, doneText) {
+  const done = new Set(doneText.split(/\r?\n/).map((l) => path.basename(l.trim().split(/\s+/).pop() || "")).filter(Boolean));
+  return fs.readdirSync(dir).filter((f) => /^\d{4}-\d{2}-\d{2}_.+\.md$/.test(f) && !done.has(f)).sort().map((f) => path.join(dir, f));
+}
+
+async function drafts(dir, profileDir, args) {
+  const doneFile = path.join(ROOT, "logs/velog_published.txt");
+  const doneText = fs.existsSync(doneFile) ? fs.readFileSync(doneFile, "utf8") : "";
+  const list = pendingPosts(dir, doneText).slice(0, Number(args.limit || 20));
+  if (!list.length) { console.log("올릴 글이 없습니다. (모두 logs/velog_published.txt에 기록됨)"); return; }
+  console.log(`임시저장할 글 ${list.length}편:\n` + list.map((f) => `  - ${path.basename(f)}`).join("\n"));
+  if (args["dry-run"]) return;
+  fs.mkdirSync(path.dirname(doneFile), { recursive: true });
+  let ok = 0;
+  for (const f of list) {
+    console.log(`\n▶ ${path.basename(f)}`);
+    const { result } = await post({ file: f, profileDir, mode: "draft", headless: Boolean(args.headless), keepOpen: false }).catch((e) => ({ result: "failed", e }));
+    console.log(`RESULT=${result}`);
+    if (result === "draft") {
+      ok++;
+      const today = new Date().toLocaleDateString("sv-SE"); // YYYY-MM-DD (로컬 날짜)
+      fs.appendFileSync(doneFile, `${today} draft ${path.relative(ROOT, f).split(path.sep).join("/")}\n`);
+    }
+  }
+  console.log(`\n완료: ${ok}/${list.length}편 임시저장`);
+  if (ok < list.length) process.exitCode = 2;
+}
+
 async function login(profileDir) {
   const ctx = await launch(profileDir, false);
   const page = ctx.pages()[0] || (await ctx.newPage());
@@ -176,6 +269,7 @@ async function main() {
   const [cmd, file] = args._;
   const profileDir = args.profile || path.join(os.homedir(), ".ai-consultant-agents", "velog-profile");
   if (cmd === "login") return login(profileDir);
+  if (cmd === "drafts") return drafts(file || "outputs/velog/posts", profileDir, args);
   if (cmd !== "post" || !file) {
     console.log("사용법: node scripts/velog_publish.mjs login | post <글.md> [--dry-run|--draft|--publish]");
     process.exit(1);

@@ -28,7 +28,7 @@ claude -p "$PROMPT" \
   --output-format json \
   --max-budget-usd "$BUDGET" \
   --permission-mode acceptEdits \
-  --allowedTools "Read Write Edit Glob Grep WebSearch WebFetch Bash(python3 scripts/graph_tool.py *) Bash(python3 scripts/velog_gate.py *) Bash(python scripts/velog_gate.py *) Bash(python scripts/graph_tool.py *)" \
+  --allowedTools "Read Write Edit Glob Grep WebSearch WebFetch Bash(python3 scripts/graph_tool.py *) Bash(python3 scripts/velog_gate.py *) Bash(python scripts/velog_gate.py *) Bash(python scripts/graph_tool.py *) Bash(node scripts/render_figure.mjs *)" \
   > "$OUT"
 
 python3 - "$OUT" "$AGENT" >> logs/usage.jsonl <<'PY'
@@ -39,6 +39,11 @@ r["ts"] = datetime.datetime.now().isoformat(timespec="seconds")
 r.pop("result", None)  # 본문은 파일로 저장되므로 로그에서는 뺀다
 print(json.dumps(r, ensure_ascii=False))
 PY
+
+# velog 에이전트 비용은 git에 올라가는 장부에도 남긴다 (다른 PC·클라우드 실행분까지 예산에 반영)
+case "$AGENT" in trend-scout|velog-writer|velog-writer-lite)
+  tail -1 logs/usage.jsonl | python3 -c 'import json,sys; r=json.loads(sys.stdin.read()); print(json.dumps({k: r.get(k) for k in ("agent","total_cost_usd","ts","session_id")}, ensure_ascii=False))' >> outputs/velog/usage.jsonl ;;
+esac
 
 python3 - "$OUT" <<'PY'
 import json, sys

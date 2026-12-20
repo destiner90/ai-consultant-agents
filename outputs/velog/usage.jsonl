@@ -1,0 +1,3 @@
+{"agent": "trend-scout", "total_cost_usd": 0.49172170000000004, "ts": "2026-12-20T13:01:01", "session_id": "d977eb91-b720-4d93-9437-bab04277325f"}
+{"agent": "velog-writer", "total_cost_usd": 1.0823052000000002, "ts": "2026-12-20T13:06:38", "session_id": "574c68a2-764a-4f6b-b076-32285c1c09d5"}
+{"agent": "trend-scout", "total_cost_usd": 1.5, "ts": "2026-12-20T13:50:00", "session_id": "manual-2026-12-20-scout2", "note": "실측 기록 실패(실행 중 스크립트 수정). --max-budget-usd 상한값을 보수적으로 기록"}

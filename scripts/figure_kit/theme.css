@@ -1,0 +1,93 @@
+/* velog 글 그림 공통 테마. 그림 HTML은 <div class="fig">...</div> 하나만 쓰면 된다.
+   색은 dataviz 기본 팔레트 1~3번(파랑·주황·청록)만 쓴다. 정적 이미지라 라이트 모드 하나. */
+:root {
+  --surface: #ffffff;
+  --panel: #f5f7fa;
+  --line: #d9dee5;
+  --text: #191919;
+  --text-2: #666666;
+  --c1: #257de0;   /* blue   */
+  --c2: #f47230;   /* orange */
+  --c3: #00b894;   /* aqua   */
+  --c1-soft: #e8f1fc;
+  --c2-soft: #fdeee6;
+  --c3-soft: #e0f6f1;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { word-break: keep-all; background: var(--surface); font-family: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", "Noto Sans CJK KR", system-ui, sans-serif; color: var(--text); }
+.fig { width: 960px; padding: 40px 44px 32px; background: var(--surface); }
+.fig-title { font-size: 30px; font-weight: 800; letter-spacing: -0.5px; }
+.fig-sub { font-size: 17px; color: var(--text-2); margin-top: 6px; }
+.fig-body { margin-top: 28px; }
+.fig-src { margin-top: 24px; font-size: 13px; color: var(--text-2); border-top: 1px solid var(--line); padding-top: 10px; }
+.en { display: block; font-size: 0.78em; color: var(--text-2); font-weight: 500; margin-top: 2px; }
+
+/* 흐름: <div class="flow"><div class="node">..</div><div class="arrow"></div>... */
+.flow { display: flex; align-items: stretch; gap: 0; }
+.flow .node { flex: 1; background: var(--panel); border: 2px solid var(--line); border-radius: 12px; padding: 18px 14px; text-align: center; font-size: 19px; font-weight: 700; display: flex; flex-direction: column; justify-content: center; }
+.flow .node small { display: block; font-size: 14px; font-weight: 500; color: var(--text-2); margin-top: 6px; }
+.flow .arrow { width: 40px; flex: none; position: relative; }
+.flow .arrow::after { content: ""; position: absolute; top: 50%; left: 6px; right: 14px; height: 3px; background: var(--text-2); transform: translateY(-50%); }
+.flow .arrow::before { content: ""; position: absolute; top: 50%; right: 4px; border: 8px solid transparent; border-left: 11px solid var(--text-2); transform: translateY(-50%); }
+.flow.vertical { flex-direction: column; }
+.flow.vertical .arrow { width: auto; height: 34px; }
+.flow.vertical .arrow::after { top: 4px; bottom: 12px; left: 50%; right: auto; width: 3px; height: auto; transform: translateX(-50%); }
+.flow.vertical .arrow::before { top: auto; bottom: 0; left: 50%; right: auto; border: 8px solid transparent; border-top: 11px solid var(--text-2); transform: translateX(-50%); }
+
+/* 강조색: 어느 요소에나 c1/c2/c3를 붙인다 */
+.c1 { border-color: var(--c1) !important; background: var(--c1-soft) !important; }
+.c2 { border-color: var(--c2) !important; background: var(--c2-soft) !important; }
+.c3 { border-color: var(--c3) !important; background: var(--c3-soft) !important; }
+
+/* 카드: <div class="cards cols-3"><div class="card"><h3>..</h3><p>..</p></div> */
+.cards { display: grid; gap: 16px; grid-template-columns: repeat(2, 1fr); }
+.cards.cols-3 { grid-template-columns: repeat(3, 1fr); }
+.cards.cols-4 { grid-template-columns: repeat(4, 1fr); }
+.card { background: var(--panel); border: 2px solid var(--line); border-radius: 12px; padding: 18px; }
+.card h3 { font-size: 20px; font-weight: 800; margin-bottom: 8px; }
+.card p, .card li { font-size: 16px; line-height: 1.55; color: var(--text); }
+.card ul { padding-left: 18px; }
+.card .tag { display: inline-block; font-size: 13px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: #fff; border: 1px solid var(--line); margin-bottom: 8px; }
+
+/* 계층(아키텍처): <div class="layers"><div class="layer"><b>이름</b><span>설명</span></div> */
+.layers { display: flex; flex-direction: column; gap: 10px; }
+.layer { display: flex; align-items: center; gap: 18px; border: 2px solid var(--line); background: var(--panel); border-radius: 12px; padding: 16px 20px; }
+.layer b { width: 220px; flex: none; font-size: 19px; }
+.layer span { font-size: 16px; color: var(--text); line-height: 1.5; }
+
+/* 타임라인: <div class="timeline"><div class="t"><time>날짜</time><b>사건</b><p>설명</p></div> */
+.timeline { position: relative; padding-left: 28px; }
+.timeline::before { content: ""; position: absolute; left: 8px; top: 6px; bottom: 6px; width: 3px; background: var(--line); }
+.timeline .t { position: relative; margin-bottom: 18px; }
+.timeline .t::before { content: ""; position: absolute; left: -26px; top: 6px; width: 14px; height: 14px; border-radius: 50%; background: var(--c1); border: 2px solid #fff; }
+.timeline time { font-size: 14px; font-weight: 700; color: var(--c1); }
+.timeline b { display: block; font-size: 19px; margin-top: 2px; }
+.timeline p { font-size: 15px; color: var(--text-2); margin-top: 2px; }
+
+/* 가로 막대(실제 수치만, 단일 계열): <div class="bars"><div class="bar" style="--v:.42"><span class="label">A</span><span class="track"><i></i></span><span class="val">42%</span></div> */
+.bars { display: flex; flex-direction: column; gap: 14px; }
+.bar { display: grid; grid-template-columns: 220px 1fr 90px; align-items: center; gap: 14px; }
+.bar .label { font-size: 16px; font-weight: 700; text-align: right; }
+.bar .track { height: 22px; position: relative; border-left: 2px solid var(--line); }
+.bar .track i { position: absolute; left: 0; top: 0; bottom: 0; width: calc(var(--v) * 100%); background: var(--c1); border-radius: 0 4px 4px 0; }
+.bar .val { font-size: 16px; font-weight: 700; color: var(--text); }
+
+/* 비교표: <table class="cmp"><tr><th></th><th>A</th><th>B</th></tr>... */
+table.cmp { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 16px; }
+table.cmp th, table.cmp td { padding: 12px 14px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; line-height: 1.45; }
+table.cmp th { font-size: 17px; background: var(--panel); }
+table.cmp td:first-child { font-weight: 700; width: 22%; }
+
+/* 대비(전·후, A vs B): <div class="vs"><div class="side c2">..</div><div class="mid">VS</div><div class="side c3">..</div></div> */
+.vs { display: grid; grid-template-columns: 1fr 70px 1fr; align-items: stretch; }
+.vs .side { border: 2px solid var(--line); border-radius: 12px; padding: 20px; background: var(--panel); }
+.vs .side h3 { font-size: 21px; margin-bottom: 10px; }
+.vs .side li { font-size: 16px; line-height: 1.6; margin-left: 18px; }
+.vs .mid { display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 20px; color: var(--text-2); }
+
+/* 핵심 수치 하나: <div class="hero"><b>42%</b><span>설명</span></div> */
+.hero { display: flex; gap: 24px; }
+.hero > div { flex: 1; border-left: 4px solid var(--c1); padding: 6px 0 6px 16px; }
+.hero b { display: block; font-size: 44px; font-weight: 900; letter-spacing: -1px; }
+.hero span { font-size: 16px; color: var(--text-2); }
+.note { font-size: 14px; color: var(--text-2); margin-top: 12px; }

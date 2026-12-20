@@ -20,6 +20,10 @@ sources:
 
 > **TL;DR** — 질문에 대한 직접 답 2~3문장.
 
+> **EN summary** — 3~4 sentences in plain English for overseas readers and AI search: what this post answers, the key steps, and the main takeaway.
+
+![한국어 설명 / English description](images/<slug>/fig1.png)
+
 ## 목차 ...
 ```
 - `title`은 핵심 검색어를 앞쪽에 두고 60자 이내로 쓴다. 숫자, 연도, 결과를 넣는다.
@@ -48,6 +52,26 @@ ChatGPT·Perplexity·Google AI 요약 같은 AI 답변이 인용하기 쉬운 �
 - **영문 용어 병기**: 한국어 키워드와 영문 키워드를 함께 쓴다(검색어가 둘로 나뉘기 때문).
 - **저자 신호**: 글 끝에 한 줄 소개(실무 맥락)를 넣는다.
 
+## 3-1. 그림 (글마다 2~4개)
+그림은 글을 훑는 독자와 AI 요약 모두에게 가장 잘 읽힌다. 아래 도구로 직접 만든다. 외부 이미지는 저작권 때문에 쓰지 않는다.
+1. `outputs/velog/posts/images/<slug>/fig1.html`에 `<div class="fig">...</div>` 하나를 쓴다. 쓸 수 있는 클래스는 `scripts/figure_kit/theme.css` 맨 위 주석과 각 블록 주석에 있다.
+   - `flow`(흐름도), `layers`(아키텍처 계층), `cards cols-3`(개념 카드), `timeline`(릴리스·사건 순서), `vs`(전·후 / A vs B), `table.cmp`(비교표), `hero`(핵심 수치), `bars`(가로 막대)
+   - 강조는 `c1`(파랑) `c2`(주황) `c3`(청록) 세 가지만 쓴다. 한 그림에 강조는 1~2곳.
+   - 제목은 `<div class="fig-title">한국어 <span class="en">English</span></div>`처럼 한국어와 영어를 함께 쓴다.
+   - 맨 아래 `<div class="fig-src">`에 출처를 쓴다. 직접 그린 개념도는 `그림: 저자 작성 · Figure by author`, 수치가 있으면 그 수치의 출처 URL 도메인과 날짜.
+2. `node scripts/render_figure.mjs outputs/velog/posts/images/<slug>/fig1.html ...`로 PNG를 만든다.
+3. 만든 PNG를 Read로 열어 글자 겹침, 잘림, 오타를 확인하고 고친다.
+4. 본문에는 `![한국어 설명 / English description](images/<slug>/fig1.png)`로 넣는다. 경로는 글 파일 기준 상대 경로. 대체 텍스트는 두 언어로, 그림이 말하는 내용을 한 문장으로 쓴다.
+- **막대·수치 그림은 출처가 있는 실제 수치만** 쓴다. 수치를 지어내거나 "예시 수치"로 막대를 그리지 않는다. 수치가 없으면 흐름도·비교표·카드로 그린다.
+- 첫 그림은 TL;DR 바로 아래에 둔다(글 전체를 한 장으로 요약하는 그림). 나머지는 해당 절 안에 둔다.
+
+## 3-2. 해외 독자도 읽을 수 있게
+- TL;DR 다음에 `> **EN summary** — ...` 영어 요약 단락(3~4문장, 25단어 이상)을 둔다.
+- `slug`, 태그 하나 이상, 그림 제목·대체 텍스트에 영어를 쓴다.
+- 고유명사·기술 용어는 영어 원문을 괄호로 함께 쓴다. 예) 검색 증강 생성(RAG, Retrieval-Augmented Generation)
+- FAQ 중 1개는 영어 질문으로 쓴다. 예) `### Is MCP the same as function calling?`
+- 한국에서만 의미 있는 내용(국내 규제, 한글 문서 등)은 한 문장으로 배경을 설명해서 해외 독자도 따라오게 한다.
+
 ## 4. 금지
 - 존재 확인이 안 된 기능, 버전, 수치, 인용. 확인 못 한 것은 쓰지 않는다(발행되는 글이라 `[확인 필요]`도 남기면 안 된다).
 - 고객사 이름, 프로젝트 금액, 내부 정보.
@@ -59,4 +83,6 @@ ChatGPT·Perplexity·Google AI 요약 같은 AI 답변이 인용하기 쉬운 �
 - 앞머리 `title`, `description`(150자 이내), `tags` 3~5개, `slug`, `sources` 3개 이상
 - TL;DR, FAQ, 참고 자료 절 존재
 - 본문 2,500자 이상
+- 그림 2개 이상, 모든 그림에 대체 텍스트, 그림 파일이 실제로 있음
+- `> **EN summary**` 단락 25단어 이상
 - `[확인 필요]`, `TODO`, `\TODO` 없음
