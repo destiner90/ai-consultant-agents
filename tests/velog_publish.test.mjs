@@ -14,6 +14,7 @@ title: "MCP 서버 직접 만들기 (2026)"
 description: "MCP 서버를 Python으로 만드는 방법을 정리했습니다."
 tags: [MCP, Claude, Python]
 slug: mcp-server-python
+title_en: "Build an MCP server in Python"
 sources:
   - https://a.example/1
   - https://a.example/2
@@ -125,6 +126,6 @@ test("post: 썸네일을 만들어 본문 맨 위 첫 그림으로 올린다", a
     const s = await state(page);
     assert.equal(result, "draft");
     assert.ok(fs.existsSync(path.join(dir, "images/mcp-server-python/thumb.png")));
-    assert.ok(s.body.startsWith("![MCP 서버 직접 만들기 (2026) 썸네일 / thumbnail](https://velog.velcdn.com/images/mock/thumb.png)"), s.body.slice(0, 200));
+    assert.ok(s.body.startsWith("![MCP 서버 직접 만들기 (2026) 썸네일 / Build an MCP server in Python](https://velog.velcdn.com/images/mock/thumb.png)"), s.body.slice(0, 200));
   } finally { await ctx.close(); }
 });
