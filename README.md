@@ -138,6 +138,31 @@ Sonnet 단가 $0.55는 Opus 실측의 절반으로 잡은 추정값이다. 첫 �
 ```
 처음 1~2주는 `VELOG_MODE=draft`로 두고 임시저장된 글을 직접 확인한다. 품질이 괜찮으면 `VELOG_MODE=publish`로 바꾼다. 게이트를 통과하지 못한 글은 publish 모드에서도 임시저장으로 내려간다. 같은 날 두 번 올리지 않는다. `VELOG_PUSH=1`을 주면 기록 커밋을 원격에도 push한다.
 
+### Windows에서 velog 운영하기
+cron 대신 작업 스케줄러를 쓰고, 스크립트는 Git for Windows의 Git Bash로 돌린다. 필요한 것: Git for Windows, Node.js, Python 3, Claude Code(설치 후 `claude`로 한 번 로그인).
+
+PowerShell에서 아래 순서로 실행한다. 저장소는 `~` 폴더가 아니라 사용자 폴더 바로 아래에 받는다.
+```powershell
+cd $HOME; git clone https://github.com/destiner90/ai-consultant-agents.git; cd ai-consultant-agents
+```
+
+```powershell
+npm install; npx playwright install chromium
+```
+
+```powershell
+npm run velog:login
+```
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\register_windows_task.ps1
+```
+
+```powershell
+Start-ScheduledTask -TaskName velog-daily
+```
+마지막 줄은 지금 한 번 시험 실행이다. 결과는 `logs\velog_daily.log`에서 본다. 임시저장이 잘 되면 `-Mode publish`를 붙여 다시 등록한다. PC가 9시에 꺼져 있었으면 켜진 뒤 한 번 실행된다.
+
 ## 4. 폴더 구조
 ```
 CLAUDE.md                  공통 규칙 (출처 표기, 기밀 보호, 날조 금지)

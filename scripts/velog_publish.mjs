@@ -56,7 +56,7 @@ export function parseVelog(md) {
 }
 
 export function gatePasses(file) {
-  const r = spawnSync("python3", [path.join(ROOT, "scripts/velog_gate.py"), file], { encoding: "utf8" });
+  const r = spawnSync(process.env.PYTHON || (process.platform === "win32" ? "python" : "python3"), [path.join(ROOT, "scripts/velog_gate.py"), file], { encoding: "utf8" });
   return { ok: r.status === 0, output: (r.stdout || "") + (r.stderr || "") };
 }
 

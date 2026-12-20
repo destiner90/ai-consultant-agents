@@ -8,6 +8,9 @@
 #   total_cost_usd는 "API로 했으면 얼마였을지" 환산값으로 기록된다.
 # - API 키/Console 로그인 상태면 실제 청구액이다. --max-budget-usd로 1회 상한을 건다.
 set -euo pipefail
+# Windows(Git Bash): python3가 없거나 스토어 안내용 가짜면 python을 쓴다. 한글 깨짐 방지.
+export PYTHONUTF8=1 PYTHONIOENCODING=utf-8
+if ! python3 -c "" >/dev/null 2>&1; then python3() { python "$@"; }; fi
 
 AGENT="${1:?agent 이름 (proposal-writer|tech-radar|paper-writer|critic-reviewer)}"
 PROMPT="${2:?요청 내용}"
@@ -25,7 +28,7 @@ claude -p "$PROMPT" \
   --output-format json \
   --max-budget-usd "$BUDGET" \
   --permission-mode acceptEdits \
-  --allowedTools "Read Write Edit Glob Grep WebSearch WebFetch Bash(python3 scripts/graph_tool.py *) Bash(python3 scripts/velog_gate.py *)" \
+  --allowedTools "Read Write Edit Glob Grep WebSearch WebFetch Bash(python3 scripts/graph_tool.py *) Bash(python3 scripts/velog_gate.py *) Bash(python scripts/velog_gate.py *) Bash(python scripts/graph_tool.py *)" \
   > "$OUT"
 
 python3 - "$OUT" "$AGENT" >> logs/usage.jsonl <<'PY'

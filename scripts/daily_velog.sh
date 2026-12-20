@@ -7,6 +7,9 @@
 #
 # 같은 날 두 번 실행해도 한 번만 올린다 (logs/velog_published.txt).
 set -euo pipefail
+# Windows(Git Bash): python3가 없거나 스토어 안내용 가짜면 python을 쓴다. 한글 깨짐 방지.
+export PYTHONUTF8=1 PYTHONIOENCODING=utf-8
+if ! python3 -c "" >/dev/null 2>&1; then python3() { python "$@"; }; fi
 cd "$(dirname "$0")/.."
 mkdir -p logs outputs/velog/posts
 TODAY="$(date +%F)"
@@ -21,13 +24,16 @@ fi
 
 notify() {  # PC 알림 (macOS / Linux 데스크톱). 없으면 로그만 남긴다.
   if command -v osascript >/dev/null; then osascript -e "display notification \"$1\" with title \"velog\"" || true
-  elif command -v notify-send >/dev/null; then notify-send velog "$1" || true; fi
+  elif command -v notify-send >/dev/null; then notify-send velog "$1" || true
+  elif command -v powershell.exe >/dev/null; then  # Windows: 15초 뒤 자동으로 닫히는 알림 창
+    MSG="$1" powershell.exe -NoProfile -Command '(New-Object -ComObject WScript.Shell).Popup($env:MSG, 15, "velog", 64) | Out-Null' >/dev/null 2>&1 &
+  fi
 }
 
 # 0) 예산 판단: 이번 달 남은 돈으로 오늘 쓸지, 어떤 모델로 쓸지
 POST="$(ls -t outputs/velog/posts/${TODAY}_*.md 2>/dev/null | head -1 || true)"
 if [ -z "$POST" ]; then
-  eval "$(python3 scripts/velog_budget.py plan)"
+  eval "$(python3 scripts/velog_budget.py plan | tr -d '\r')"
   log "예산 \$${SPENT}/\$${BUDGET} 사용, 하루 할당 \$${ALLOWANCE} → ${DECISION} ${AGENT} (${REASON})"
   if [ "$DECISION" != "write" ]; then notify "오늘은 쉽니다: ${REASON}"; exit 0; fi
 
@@ -48,7 +54,7 @@ log "오늘 글: $POST"
 # 3) 품질 검사 → 4) 업로드
 if python3 scripts/velog_gate.py "$POST" >> "$LOG" 2>&1 && [ "$MODE" = "publish" ]; then FLAG="--publish"; else FLAG="--draft"; fi
 OUT="$(node scripts/velog_publish.mjs post "$POST" $FLAG --headless --keep-open=false 2>&1 | tee -a "$LOG")"
-RESULT="$(echo "$OUT" | sed -n 's/^RESULT=//p' | tail -1)"
+RESULT="$(echo "$OUT" | tr -d '\r' | sed -n 's/^RESULT=//p' | tail -1)"
 log "업로드 결과: ${RESULT:-failed}"
 notify "${RESULT:-failed}: ${POST##*/}"
 
@@ -64,7 +70,7 @@ mark = f" ({'발행' if result == 'published' else '임시저장'} {today})"
 q.write_text("\n".join(l + mark if post in l and mark not in l else l for l in lines) + "\n", encoding="utf-8")
 PY
   # 기록용 커밋. VELOG_PUSH=1이면 원격에도 올린다.
-  git add outputs/velog 2>/dev/null && git commit -qm "velog ${RESULT}: ${POST##*/}" 2>/dev/null || true
+  git add outputs/velog 2>/dev/null && git commit -qm "velog ${RESULT}: ${POST##*/}" >/dev/null 2>&1 || true
   [ "${VELOG_PUSH:-0}" = "1" ] && git push -q 2>/dev/null || true
 else
   exit 2
