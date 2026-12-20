@@ -123,11 +123,12 @@ node scripts/velog_publish.mjs post outputs/velog/posts/<글>.md --draft
 python3 scripts/velog_budget.py report
 ```
 
-| 월 예산 | 예상 운영 |
+| 월 예산 | 한 달 시뮬레이션 결과 (주간 상한 5편) |
 |---|---|
-| $36 이상 | 매일 Opus (주간 상한 `max_posts_per_week` 기본 5편이 먼저 걸림) |
-| $15 (기본) | 월초 Opus 위주, 이후 Sonnet. 대략 주 4~5편 |
-| $8 | Sonnet으로 2일 간격, 월 13편 안팎 |
+| $8 | Sonnet 12편, 약 $7.6 |
+| $15 (기본) | Sonnet 20편, 약 $13 |
+| $25 | Opus 10편 + Sonnet 13편, 약 $20 |
+| $36 | Opus 23편, 약 $27 (주간 상한이 먼저 걸림) |
 
 Sonnet 단가 $0.55는 Opus 실측의 절반으로 잡은 추정값이다. 첫 실행 후 실측으로 바뀐다.
 
