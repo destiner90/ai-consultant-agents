@@ -14,11 +14,13 @@ Claude Code에서 이 폴더를 열면 아래 서브에이전트와 스킬이 �
 | `tech-radar` | 신기술 동향 + FDE 필요 기술 정리 | `outputs/tech-radar/` |
 | `paper-writer` | 학회 논문 기획·초안·투고 준비 | `outputs/papers/` |
 | `critic-reviewer` | 위 산출물을 고객/심사위원 관점에서 비판 검토 | 원본 옆 `*.review.md` |
+| `knowledge-graph` | 산출물에서 개념을 뽑아 지식그래프 노트로 정리, 그래프에서 자료 꺼내기 | `graph/` |
 | `blog-writer` | 인사이트를 네이버 블로그 글로 작성, 요청 시 임시저장(발행 안 함) | `outputs/blog/` |
 
 ## 공통 규칙
 - 사실·수치·인용에는 출처(URL 또는 `knowledge/` 파일 경로)를 단다. 출처 없는 수치는 `[확인 필요]`로 표시한다.
 - 고객사 기밀(`knowledge/company/`, `knowledge/past-proposals/`)은 웹 검색 질의에 넣지 않는다.
 - 산출물 파일명: `YYYY-MM-DD_<주제>.md`
+- 자료를 찾을 때는 `graph/_index.md`(지식그래프 목차)부터 보고, 노트의 `sources` 원문으로 근거를 확인한다.
 - 블로그 등 외부 게시물은 임시저장까지만 한다. 발행·공개는 사람이 한다.
 - 존재하지 않는 논문·통계·고객 사례를 만들어내지 않는다. 모르면 모른다고 쓴다.

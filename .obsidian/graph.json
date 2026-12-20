@@ -1,0 +1,51 @@
+{
+  "search": "path:graph -file:_index",
+  "showTags": false,
+  "showAttachments": false,
+  "hideUnresolved": false,
+  "showOrphans": true,
+  "colorGroups": [
+    {
+      "query": "path:graph/기술",
+      "color": {
+        "a": 1,
+        "rgb": 3108831
+      }
+    },
+    {
+      "query": "path:graph/산업",
+      "color": {
+        "a": 1,
+        "rgb": 1744479
+      }
+    },
+    {
+      "query": "path:graph/프로젝트",
+      "color": {
+        "a": 1,
+        "rgb": 14254635
+      }
+    },
+    {
+      "query": "path:graph/규제",
+      "color": {
+        "a": 1,
+        "rgb": 12729163
+      }
+    },
+    {
+      "query": "path:graph/논문",
+      "color": {
+        "a": 1,
+        "rgb": 8015825
+      }
+    },
+    {
+      "query": "path:graph/학습",
+      "color": {
+        "a": 1,
+        "rgb": 2792368
+      }
+    }
+  ]
+}

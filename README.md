@@ -6,6 +6,7 @@
 | `tech-radar` | 신기술 동향 + FDE 필요 기술·학습 로드맵 | Sonnet 5.5 |
 | `paper-writer` | 학회 투고처 선정 → 초안 → 투고 점검 → rebuttal | Opus 5.5 |
 | `critic-reviewer` | 위 산출물을 평가위원·심사위원 관점으로 검토 | Sonnet 5.5 |
+| `knowledge-graph` | 산출물을 지식그래프(Obsidian 노트)로 정리, 필요할 때 자료 꺼내기 | Sonnet 5.5 |
 | `blog-writer` | 네이버 블로그 글 작성 + Playwright 임시저장 (발행 안 함) | Sonnet 5.5 |
 
 모델은 각 `.claude/agents/*.md`의 `model:` 줄만 바꾸면 된다.
@@ -59,6 +60,21 @@ python3 scripts/cost_report.py
 (crontab -l 2>/dev/null; echo "0 8 * * 1 $PWD/scripts/weekly_radar.sh") | crontab -
 ```
 Windows는 작업 스케줄러에서 WSL 또는 Git Bash로 `scripts/weekly_radar.sh`를 등록한다.
+
+### 지식그래프 (Obsidian)
+1. [Obsidian](https://obsidian.md)을 설치한다(무료).
+2. "보관함 열기"에서 이 저장소 폴더를 고른다. 그래프 뷰에는 `graph/` 노트만 종류별 색으로 보인다(`.obsidian/graph.json`).
+3. 새 결과물이 생기면 Claude Code에서 `knowledge-graph로 그래프 갱신해줘`라고 요청한다.
+4. 자료가 필요할 때는 `knowledge-graph로 제조업 RAG 제안할 때 쓸 근거 꺼내줘`처럼 요청한다.
+
+Obsidian 없이 보려면 `graph/graph.html`을 브라우저로 연다. 검사와 재생성은 아래 명령으로 한다.
+```bash
+python3 scripts/graph_tool.py check
+```
+
+```bash
+python3 scripts/graph_tool.py html
+```
 
 ### 네이버 블로그 자동화
 처음 한 번 Playwright를 설치하고 로그인한다. 로그인은 자동화 전용 브라우저 프로필(`~/.ai-consultant-agents/naver-profile`)에 직접 한다. 내 크롬의 쿠키나 키체인은 읽지 않는다.

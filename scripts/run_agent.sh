@@ -25,7 +25,7 @@ claude -p "$PROMPT" \
   --output-format json \
   --max-budget-usd "$BUDGET" \
   --permission-mode acceptEdits \
-  --allowedTools "Read Write Edit Glob Grep WebSearch WebFetch" \
+  --allowedTools "Read Write Edit Glob Grep WebSearch WebFetch Bash(python3 scripts/graph_tool.py *)" \
   > "$OUT"
 
 python3 - "$OUT" "$AGENT" >> logs/usage.jsonl <<'PY'
