@@ -5,6 +5,7 @@
 //   node scripts/velog_publish.mjs post <글.md> --dry-run       # 무엇을 넣을지 출력만
 //   node scripts/velog_publish.mjs post <글.md> --draft         # 임시저장
 //   node scripts/velog_publish.mjs post <글.md> --publish       # 공개 발행 (velog_gate.py 통과한 글만)
+//   node scripts/velog_publish.mjs drafts [--dry-run]           # 아직 안 올린 글을 모두 임시저장 (그림 포함)
 //
 // 비밀번호를 저장하거나 입력하지 않는다. 로그인 상태는 ~/.ai-consultant-agents/velog-profile 에만 남는다.
 // velog 화면 구조가 바뀌면 SEL만 고치면 된다.
@@ -271,7 +272,7 @@ async function main() {
   if (cmd === "login") return login(profileDir);
   if (cmd === "drafts") return drafts(file || "outputs/velog/posts", profileDir, args);
   if (cmd !== "post" || !file) {
-    console.log("사용법: node scripts/velog_publish.mjs login | post <글.md> [--dry-run|--draft|--publish]");
+    console.log("사용법: node scripts/velog_publish.mjs login | post <글.md> [--dry-run|--draft|--publish] | drafts [폴더] [--dry-run] [--limit=N]");
     process.exit(1);
   }
   if (args["dry-run"]) {
