@@ -77,7 +77,25 @@ function parseArgs(argv) {
 async function launch(profileDir, headless) {
   const { chromium } = await import("playwright");
   fs.mkdirSync(profileDir, { recursive: true });
-  return chromium.launchPersistentContext(profileDir, { headless, viewport: { width: 1280, height: 900 } });
+  // Google 로그인은 "자동화된 브라우저"를 막는다. 설치된 Chrome이 있으면 그걸 쓰고 자동화 표시를 끈다.
+  // Chrome 프로필은 Playwright Chromium과 버전이 달라 섞이지 않게 "-chrome" 폴더를 따로 쓴다.
+  const opts = {
+    headless,
+    viewport: { width: 1280, height: 900 },
+    ignoreDefaultArgs: ["--enable-automation"],
+    args: ["--disable-blink-features=AutomationControlled"],
+  };
+  const channel = process.env.VELOG_CHANNEL ?? "chrome"; // VELOG_CHANNEL= (빈 값)이면 내장 Chromium만 쓴다
+  if (channel) {
+    const dir = `${profileDir}-${channel}`;
+    fs.mkdirSync(dir, { recursive: true });
+    try {
+      return await chromium.launchPersistentContext(dir, { ...opts, channel });
+    } catch (e) {
+      if (!/channel|executable|not found|install|distribution/i.test(String(e.message))) throw e;
+    }
+  }
+  return chromium.launchPersistentContext(profileDir, opts);
 }
 
 const button = (page, name) => page.locator("button", { hasText: name });
