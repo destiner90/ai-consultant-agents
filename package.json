@@ -1,0 +1,12 @@
+{
+  "name": "ai-consultant-agents",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "blog:login": "node scripts/naver_blog_draft.mjs login",
+    "test": "node --test tests/naver_draft.test.mjs"
+  },
+  "dependencies": {
+    "playwright": "^1.63.0"
+  }
+}

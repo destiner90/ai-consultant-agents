@@ -5,3 +5,4 @@ knowledge/past-proposals/*
 __pycache__/
 .pytest_cache/
 *.bundle
+node_modules/

@@ -6,6 +6,7 @@
 | `tech-radar` | 신기술 동향 + FDE 필요 기술·학습 로드맵 | Sonnet 5.5 |
 | `paper-writer` | 학회 투고처 선정 → 초안 → 투고 점검 → rebuttal | Opus 5.5 |
 | `critic-reviewer` | 위 산출물을 평가위원·심사위원 관점으로 검토 | Sonnet 5.5 |
+| `blog-writer` | 네이버 블로그 글 작성 + Playwright 임시저장 (발행 안 함) | Sonnet 5.5 |
 
 모델은 각 `.claude/agents/*.md`의 `model:` 줄만 바꾸면 된다.
 
@@ -59,6 +60,26 @@ python3 scripts/cost_report.py
 ```
 Windows는 작업 스케줄러에서 WSL 또는 Git Bash로 `scripts/weekly_radar.sh`를 등록한다.
 
+### 네이버 블로그 자동화
+처음 한 번 Playwright를 설치하고 로그인한다. 로그인은 자동화 전용 브라우저 프로필(`~/.ai-consultant-agents/naver-profile`)에 직접 한다. 내 크롬의 쿠키나 키체인은 읽지 않는다.
+```bash
+npm install && npx playwright install chromium
+```
+
+```bash
+npm run blog:login
+```
+
+글 작성은 Claude Code 안에서 요청한다. 예: `blog-writer로 이번 주 테크 레이더를 블로그 글로 써주고 임시저장까지 해줘`. 스크립트를 직접 실행해도 된다.
+```bash
+node scripts/naver_blog_draft.mjs draft outputs/blog/<글>.md --dry-run
+```
+
+```bash
+node scripts/naver_blog_draft.mjs draft outputs/blog/<글>.md
+```
+임시저장이 끝나면 브라우저가 열린 채로 남는다. 내용을 확인한 뒤 태그를 넣고 직접 발행한다. 블로그 ID는 `.claude/skills/naver-blog-post/references/profile.md`에 적는다.
+
 ## 4. 폴더 구조
 ```
 CLAUDE.md                  공통 규칙 (출처 표기, 기밀 보호, 날조 금지)
@@ -79,4 +100,8 @@ logs/usage.jsonl           실행별 실측 토큰·비용
 ## 6. 테스트
 ```bash
 python3 -m pytest -q tests
+```
+
+```bash
+npm test
 ```

@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><title>mock SmartEditor</title></head>
+<body>
+<!-- 네이버 스마트에디터의 클래스명만 흉내 낸 테스트용 페이지 (실제 네이버 아님) -->
+<div class="se-popup"><button class="se-popup-button-cancel" onclick="this.parentElement.remove(); window.popupCanceled = true">취소</button></div>
+<header>
+  <button class="publish" onclick="window.published = true">발행</button>
+  <button class="save" onclick="window.saved = true">저장</button>
+</header>
+<div class="se-documentTitle"><p class="se-text-paragraph" contenteditable="true" id="title"></p></div>
+<div class="se-component se-text"><p class="se-text-paragraph" contenteditable="true" id="body" style="min-height:200px"></p></div>
+<button class="se-image-toolbar-button" onclick="document.getElementById('file').click()">사진</button>
+<input type="file" id="file" style="display:none" onchange="window.imageCount = (window.imageCount||0) + this.files.length">
+</body></html>
