@@ -1,0 +1,15 @@
+<div class="fig">
+  <div class="fig-title">TLS 검사 프록시가 있으면 고칠 곳은 프록시다 <span class="en">Behind a TLS-inspecting proxy, fix the proxy's upstream TLS</span></div>
+  <div class="fig-sub">프록시는 TLS를 두 구간으로 나눈다. P-384 인증서를 직접 받는 쪽은 구간 ②다</div>
+  <div class="fig-body">
+    <div class="flow">
+      <div class="node">앱·SDK<small>App / SDK</small></div><div class="arrow"></div>
+      <div class="node">구간 ①<small>앱 ↔ 프록시<br>사내 CA 인증서</small></div><div class="arrow"></div>
+      <div class="node c2">TLS 검사 프록시<small>Inspecting proxy<br>업스트림 TLS 설정 점검</small></div><div class="arrow"></div>
+      <div class="node c2">구간 ②<small>프록시 ↔ Anthropic<br>TLS 1.3 또는 P-384 필요</small></div><div class="arrow"></div>
+      <div class="node c1">api.anthropic.com<small>P-384 인증서</small></div>
+    </div>
+    <div class="note">시험은 운영과 같은 경로(같은 클라이언트·프록시·TLS 설정)로 https://code.claude.com/docs 를 요청해서 한다. 이 주소는 이미 P-384 인증서를 쓴다.</div>
+  </div>
+  <div class="fig-src">그림: 저자 작성 · Figure by author. 근거: Claude API errors – Test for P-384 support, Claude Code enterprise network configuration</div>
+</div>

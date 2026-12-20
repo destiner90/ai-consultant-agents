@@ -53,7 +53,7 @@ export function parseVelog(md) {
     }
   }
   if (!meta.title) throw new Error("앞머리에 title이 없습니다.");
-  return { title: meta.title, description: meta.description || "", tags: Array.isArray(meta.tags) ? meta.tags : [], slug: meta.slug || "", body: body.trimEnd() + "\n" };
+  return { title: meta.title, description: meta.description || "", tags: Array.isArray(meta.tags) ? meta.tags : [], slug: meta.slug || "", meta, body: body.trimEnd() + "\n" };
 }
 
 export function gatePasses(file) {
@@ -148,7 +148,7 @@ export async function uploadImage(page, absPath, { timeout = 20000 } = {}) {
   return null;
 }
 
-export async function post({ file, mode = "draft", profileDir, writeUrl = "https://velog.io/write", headless = false, keepOpen = true, log = console.log }) {
+export async function post({ file, mode = "draft", profileDir, writeUrl = "https://velog.io/write", headless = false, keepOpen = true, thumbnail = true, log = console.log }) {
   const p = parseVelog(fs.readFileSync(file, "utf8"));
   if (mode === "publish") {
     const g = gatePasses(file);
@@ -175,8 +175,19 @@ export async function post({ file, mode = "draft", profileDir, writeUrl = "https
     // CodeMirror 5는 래퍼 요소에 인스턴스를 붙여 둔다. 없으면 키보드로 붙여 넣는다.
     await page.locator(SEL.editor).first().waitFor({ state: "attached", timeout: 10000 });
 
-    // 그림을 먼저 velog에 올리고, 본문의 로컬 경로를 velog 주소로 바꾼다.
+    // 썸네일: 본문 맨 위 첫 그림으로 넣는다. velog는 본문 첫 그림을 대표 이미지(썸네일)로 쓴다.
+    // 없으면 앞머리(thumb_title 등)로 만든다. --no-thumbnail이면 넣지 않는다.
     let body = p.body;
+    if (thumbnail) {
+      try {
+        const { thumbnailPath, makeThumbnail } = await import("./make_thumbnail.mjs");
+        const t = thumbnailPath(file, p);
+        if (!fs.existsSync(t.abs)) await makeThumbnail(file, { log: () => {} });
+        if (!body.includes(`](${t.rel})`)) body = `![${p.title} 썸네일${p.meta.title_en ? ` / ${p.meta.title_en}` : " / thumbnail"}](${t.rel})\n\n` + body;
+      } catch (e) { log(`! 썸네일을 만들지 못했습니다: ${e.message}`); }
+    }
+
+    // 그림을 먼저 velog에 올리고, 본문의 로컬 경로를 velog 주소로 바꾼다.
     const images = findLocalImages(body, path.dirname(path.resolve(file)));
     const failedImages = [];
     for (const img of images) {
@@ -237,7 +248,10 @@ export function pendingPosts(dir, doneText) {
 async function drafts(dir, profileDir, args) {
   const doneFile = path.join(ROOT, "logs/velog_published.txt");
   const doneText = fs.existsSync(doneFile) ? fs.readFileSync(doneFile, "utf8") : "";
-  const list = pendingPosts(dir, doneText).slice(0, Number(args.limit || 20));
+  // --again: 이미 올린 글도 다시 올린다(새 임시 글이 생기므로 velog에서 예전 임시 글은 지운다). --only=slug1,slug2로 골라 올린다.
+  let list = pendingPosts(dir, args.again ? "" : doneText);
+  if (args.only) { const want = String(args.only).split(","); list = list.filter((f) => want.some((w) => path.basename(f).includes(w))); }
+  list = list.slice(0, Number(args.limit || 20));
   if (!list.length) { console.log("올릴 글이 없습니다. (모두 logs/velog_published.txt에 기록됨)"); return; }
   console.log(`임시저장할 글 ${list.length}편:\n` + list.map((f) => `  - ${path.basename(f)}`).join("\n"));
   if (args["dry-run"]) return;
@@ -245,7 +259,7 @@ async function drafts(dir, profileDir, args) {
   let ok = 0;
   for (const f of list) {
     console.log(`\n▶ ${path.basename(f)}`);
-    const { result } = await post({ file: f, profileDir, mode: "draft", headless: Boolean(args.headless), keepOpen: false }).catch((e) => ({ result: "failed", e }));
+    const { result } = await post({ file: f, profileDir, mode: "draft", headless: Boolean(args.headless), keepOpen: false, thumbnail: !args["no-thumbnail"] }).catch((e) => ({ result: "failed", e }));
     console.log(`RESULT=${result}`);
     if (result === "draft") {
       ok++;
@@ -272,7 +286,7 @@ async function main() {
   if (cmd === "login") return login(profileDir);
   if (cmd === "drafts") return drafts(file || "outputs/velog/posts", profileDir, args);
   if (cmd !== "post" || !file) {
-    console.log("사용법: node scripts/velog_publish.mjs login | post <글.md> [--dry-run|--draft|--publish] | drafts [폴더] [--dry-run] [--limit=N]");
+    console.log("사용법: node scripts/velog_publish.mjs login | post <글.md> [--dry-run|--draft|--publish] | drafts [폴더] [--dry-run] [--limit=N] [--again] [--only=slug,...]");
     process.exit(1);
   }
   if (args["dry-run"]) {
@@ -288,6 +302,7 @@ async function main() {
     writeUrl: args["write-url"] || "https://velog.io/write",
     headless: Boolean(args.headless),
     keepOpen: args["keep-open"] !== "false",
+    thumbnail: !args["no-thumbnail"],
   });
   console.log(`RESULT=${result}`);
   if (result === "failed") process.exitCode = 2;

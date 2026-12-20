@@ -15,7 +15,7 @@ const CSS = fs.readFileSync(path.join(ROOT, "scripts/figure_kit/theme.css"), "ut
 export async function render(files, { log = console.log } = {}) {
   const { chromium } = await import("playwright");
   const browser = await chromium.launch();
-  const page = await browser.newPage({ viewport: { width: 1000, height: 800 }, deviceScaleFactor: 2 });
+  const page = await browser.newPage({ viewport: { width: 1300, height: 800 }, deviceScaleFactor: 2 });
   // 그림 안에서 네트워크로 아무것도 불러오지 않는다.
   await page.route("**/*", (r) => (r.request().url().startsWith("data:") ? r.continue() : r.abort()));
   const out = [];
@@ -23,8 +23,8 @@ export async function render(files, { log = console.log } = {}) {
     for (const f of files) {
       const frag = fs.readFileSync(f, "utf8").replace(/<script[\s\S]*?<\/script>/gi, "");
       await page.setContent(`<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><style>${CSS}</style></head><body>${frag}</body></html>`);
-      const fig = page.locator(".fig").first();
-      if (!(await fig.count())) throw new Error(`${f}: <div class="fig">가 없습니다`);
+      const fig = page.locator(".fig, .thumb").first();
+      if (!(await fig.count())) throw new Error(`${f}: <div class="fig"> 또는 <div class="thumb">가 없습니다`);
       const png = f.replace(/\.html?$/i, ".png");
       await fig.screenshot({ path: png });
       out.push(png);

@@ -91,3 +91,16 @@ table.cmp td:first-child { font-weight: 700; width: 22%; }
 .hero b { display: block; font-size: 44px; font-weight: 900; letter-spacing: -1px; }
 .hero span { font-size: 16px; color: var(--text-2); }
 .note { font-size: 14px; color: var(--text-2); margin-top: 12px; }
+
+/* 썸네일 1200×630 (velog 카드·SNS 공유 비율 1.91:1). make_thumbnail.mjs가 채운다.
+   카드에서는 가로 300px 남짓으로 작게 보이므로 글자는 크게, 문구는 짧게. */
+.thumb { width: 1200px; height: 630px; position: relative; overflow: hidden; background: #0f1b2d; color: #fff; padding: 64px 72px; display: flex; flex-direction: column; }
+.thumb::before { content: ""; position: absolute; right: -160px; top: -160px; width: 560px; height: 560px; border-radius: 50%; background: radial-gradient(circle, rgba(37,125,224,.55), rgba(37,125,224,0) 70%); }
+.thumb::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 10px; background: linear-gradient(90deg, var(--c1), var(--c3)); }
+.thumb .kicker { position: relative; font-size: 26px; font-weight: 800; color: #7fb6f2; letter-spacing: .5px; }
+.thumb h1 { position: relative; margin-top: 18px; font-size: 76px; line-height: 1.15; font-weight: 900; letter-spacing: -2px; max-width: 1000px; }
+.thumb .sub { position: relative; margin-top: 18px; font-size: 32px; line-height: 1.35; color: #c9d6e6; font-weight: 600; max-width: 1000px; }
+.thumb .en { position: relative; margin-top: 10px; font-size: 24px; color: #8ea3bb; font-weight: 500; }
+.thumb .points { position: relative; margin-top: auto; display: flex; gap: 14px; flex-wrap: wrap; }
+.thumb .points span { font-size: 24px; font-weight: 800; padding: 10px 20px; border-radius: 999px; background: rgba(255,255,255,.1); border: 2px solid rgba(255,255,255,.25); }
+.thumb .points span:first-child { background: var(--c1); border-color: var(--c1); }

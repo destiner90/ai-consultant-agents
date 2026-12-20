@@ -1,0 +1,22 @@
+<div class="fig">
+  <div class="fig-title">내 환경은 영향권일까? <span class="en">Am I affected by the P-384 certificate change?</span></div>
+  <div class="fig-sub">질문 두 개로 판정하고, 해당하는 줄만 고친다</div>
+  <div class="fig-body">
+    <div class="flow">
+      <div class="node">TLS 1.3을 쓰나요?<small>Does the client use TLS 1.3?</small></div><div class="arrow"></div>
+      <div class="node c3">예 → 대부분 조치 없음<small>Yes → most clients need no change</small></div>
+    </div>
+    <div style="height:14px"></div>
+    <div class="flow">
+      <div class="node">아니오: TLS 1.2에서<br>P-384(secp384r1)를 지원하나요?<small>TLS 1.2 with P-384?</small></div><div class="arrow"></div>
+      <div class="node c2">아니오 → TLS 1.3 켜기(권장)<br>또는 P-384 추가<small>No → enable TLS 1.3 (recommended) or P-384</small></div>
+    </div>
+    <div style="height:14px"></div>
+    <div class="flow">
+      <div class="node">인증서 핀닝을 쓰나요?<small>Do you pin certificates?</small></div><div class="arrow"></div>
+      <div class="node c2">예 → 리프·중간 인증서 핀 제거<small>Yes → remove leaf / intermediate pins</small></div>
+    </div>
+    <div class="note">TLS 1.3은 앞으로 필수가 된다(시행일 미공개, 2026-12-20 기준). 그래서 P-384만 추가하기보다 TLS 1.3을 켜는 쪽을 권한다.</div>
+  </div>
+  <div class="fig-src">그림: 저자 작성 · Figure by author. 근거: Claude Platform release notes (2026-12-18), Claude API errors – TLS handshake errors</div>
+</div>

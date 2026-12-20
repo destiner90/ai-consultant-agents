@@ -15,6 +15,7 @@ model: opus
    - 코드 예제는 Bash로 실행해 결과를 확인한 뒤 넣는다. 실행할 수 없는 환경이면 공식 문서 예제를 기준으로 최소한만 쓰고, 공식 문서 링크를 바로 옆에 단다.
 3. 작성: `outputs/velog/posts/YYYY-MM-DD_<slug>.md`에 스킬의 파일 형식과 글 구조, GEO 규칙대로 쓴다.
 3-1. 그림: 스킬 3-1절대로 그림 2~4개를 HTML로 만들고 `node scripts/render_figure.mjs <html들>`로 PNG를 만든 뒤, PNG를 Read로 열어 확인한다. 수치 그림은 출처가 있는 수치만 쓴다.
+3-1-1. 썸네일: 앞머리에 `title_en`, `thumb_title`, `thumb_sub`, `thumb_points`를 채운다(스킬 3-1-1절). 썸네일 그림은 업로드 때 자동으로 만들어지니 직접 그리지 않는다. 확인하려면 `node scripts/make_thumbnail.mjs <글>`.
 3-2. 해외 독자: 스킬 3-2절대로 `> **EN summary**`, 영어 병기, 영어 FAQ 1개를 넣는다.
 4. 검사: `python3 scripts/velog_gate.py <파일>`을 실행해(Windows에서 python3가 없으면 `python scripts/velog_gate.py <파일>`) 실패 항목을 고친다. 통과할 때까지 반복하되, 사실을 지어내서 통과시키지 않는다. 출처가 부족하면 주제 범위를 줄인다.
 5. 대기열 갱신(요청에 '대기열은 건드리지 마라'가 있으면 건너뛴다): queue.md에서 쓴 후보 줄의 `- [ ]`를 `- [x]`로 바꾸고 끝에 ` → <글 파일 경로>`를 붙인다.

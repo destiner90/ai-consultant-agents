@@ -86,7 +86,7 @@ test("post --publish: 검사 실패 글은 발행하지 않고 임시저장", as
 test("post: 로컬 그림을 velog에 올리고 본문 주소를 바꾼다", async () => {
   const { dir, f } = tmpFile(GOOD);
   const logs = [];
-  const { page, ctx, result } = await post({ file: f, mode: "draft", profileDir: path.join(dir, "p"), writeUrl: MOCK, headless: true, log: (m) => logs.push(m) });
+  const { page, ctx, result } = await post({ file: f, mode: "draft", profileDir: path.join(dir, "p"), writeUrl: MOCK, headless: true, thumbnail: false, log: (m) => logs.push(m) });
   try {
     const s = await state(page);
     assert.equal(result, "draft");
@@ -116,4 +116,15 @@ test("findLocalImages / pendingPosts", () => {
   for (const n of ["2026-12-20_a.md", "2026-12-20_b.md", "2026-12-21_c.md", "notes.md"]) fs.writeFileSync(path.join(dir, n), "x");
   const left = pendingPosts(dir, "2026-12-20 draft outputs/velog/posts/2026-12-20_a.md\r\n").map((p) => path.basename(p));
   assert.deepEqual(left, ["2026-12-20_b.md", "2026-12-21_c.md"]);
+});
+
+test("post: 썸네일을 만들어 본문 맨 위 첫 그림으로 올린다", async () => {
+  const { dir, f } = tmpFile(GOOD.replace("slug: mcp-server-python\n", "slug: mcp-server-python\nthumb_title: \"MCP 서버 만들기\"\n"));
+  const { page, ctx, result } = await post({ file: f, mode: "draft", profileDir: path.join(dir, "p"), writeUrl: MOCK, headless: true, log: () => {} });
+  try {
+    const s = await state(page);
+    assert.equal(result, "draft");
+    assert.ok(fs.existsSync(path.join(dir, "images/mcp-server-python/thumb.png")));
+    assert.ok(s.body.startsWith("![MCP 서버 직접 만들기 (2026) 썸네일 / thumbnail](https://velog.velcdn.com/images/mock/thumb.png)"), s.body.slice(0, 200));
+  } finally { await ctx.close(); }
 });

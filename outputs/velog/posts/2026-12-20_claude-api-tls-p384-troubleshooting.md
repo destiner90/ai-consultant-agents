@@ -4,6 +4,10 @@ description: "2026년 12월 18일 Claude API 인증서가 P-384 키로 바뀌었
 tags: [Claude, TLS, 인증서, 프록시, 트러블슈팅]
 series: "AI 에이전트 실무"
 slug: claude-api-tls-p384-troubleshooting
+title_en: "Claude API TLS handshake errors after the P-384 certificate change: a 5-step check"
+thumb_title: "Claude API TLS 에러 점검"
+thumb_sub: "P-384 인증서 전환 대응 5단계 · 2026"
+thumb_points: [TLS 1.3, P-384, 프록시, 인증서 핀닝]
 keywords: [Claude API TLS 에러, Claude API 인증서 변경, P-384 TLS 핸드셰이크 실패, Claude API certificate pinning, anthropic api tls 1.3 required]
 sources:
   - https://platform.claude.com/docs/en/release-notes/overview
@@ -13,6 +17,10 @@ sources:
 ---
 
 > **TL;DR** — 2026년 12월 18일, Claude API·Claude Console·claude.ai의 TLS 인증서가 P-384 키로 바뀌었습니다([릴리스 노트](https://platform.claude.com/docs/en/release-notes/overview)). 대부분의 클라이언트는 손댈 것이 없습니다. 다만 P-384 없이 TLS 1.2만 쓰는 클라이언트나 프록시는 TLS 1.3(권장) 또는 P-384를 켜야 합니다. 인증서를 핀닝(pinning)하고 있다면 리프·중간 인증서 핀을 빼야 합니다.
+
+> **EN summary** — On December 18, 2026, the TLS certificates for the Claude API, Claude Console and claude.ai moved to P-384 keys. Most clients need no change. Clients or proxies that use TLS 1.2 without P-384 should enable TLS 1.3 (recommended) or P-384, and anyone pinning leaf or intermediate certificates should remove those pins. This post gives a 5-step check: map the call path, test with the official P-384 URL, separate TLS failures from policy denials, fix the failing segment, and clean up pins.
+
+![TLS 1.3 사용 여부, TLS 1.2의 P-384 지원 여부, 인증서 핀닝 여부로 영향을 판정하는 흐름 / Decision flow: TLS 1.3, TLS 1.2 with P-384, and certificate pinning](images/claude-api-tls-p384-troubleshooting/fig1.png)
 
 ## 이 글에서 다루는 것
 
@@ -78,6 +86,8 @@ Anthropic은 P-384 인증서를 이미 쓰는 `https://code.claude.com/docs`를 
 
 HTTP 상태 코드를 받았다면 TLS 핸드셰이크는 이미 성공한 것입니다. TLS 문제는 상태 코드가 나오기 전 연결 단계에서 실패합니다. 이 구분만 해도 어느 팀이 볼 문제인지가 갈립니다.
 
+![연결 순서대로 본 실패 계층: 프록시 정책, TLS 협상, 인증서 검증, HTTP 응답 / Failure layers in order: proxy policy, TLS negotiation, certificate validation, HTTP response](images/claude-api-tls-p384-troubleshooting/fig2.png)
+
 | 보이는 증상 | 실패 지점 | 의심할 것 |
 |---|---|---|
 | 핸드셰이크 에러, `wrong curve` 류 메시지 | TLS 협상 | TLS 1.2 고정, P-384 미지원 |
@@ -92,6 +102,8 @@ HTTP 상태 코드를 받았다면 TLS 핸드셰이크는 이미 성공한 것�
 공식 권장 순서는 **TLS 1.3 활성화가 먼저, 그다음이 P-384(`secp384r1`) 추가**입니다([API errors 문서](https://platform.claude.com/docs/en/api/errors#tls-handshake-errors)). TLS 1.3을 고르는 이유는 단순합니다. 공지에 "The Claude API will require TLS 1.3 in the future."라고 적혀 있습니다. 지금 P-384만 추가하면 TLS 1.3 필수화 때 한 번 더 손봐야 합니다.
 
 고칠 위치는 환경마다 다릅니다.
+
+![TLS 검사 프록시는 연결을 두 구간으로 나누며, P-384 인증서를 받는 프록시-Anthropic 구간의 설정을 고쳐야 한다 / A TLS-inspecting proxy splits the connection; fix the proxy-to-Anthropic segment](images/claude-api-tls-p384-troubleshooting/fig3.png)
 
 - **애플리케이션이 직접 연결하는 경우**: 코드나 설정에서 TLS 최대 버전을 1.2로 묶어 둔 곳, 곡선 목록을 직접 지정한 곳을 찾아 풉니다.
 - **사내 TLS 검사 프록시를 거치는 경우**: 프록시는 TLS를 두 구간으로 나눕니다. 클라이언트-프록시 구간과 프록시-Anthropic 구간입니다. 이 구조에서는 Anthropic의 P-384 인증서를 직접 받는 쪽이 프록시입니다. 그래서 애플리케이션 서버가 아니라 **프록시의 업스트림 TLS 설정**을 점검해야 합니다.
@@ -160,6 +172,10 @@ mTLS 클라이언트 인증서를 쓰는 조직이라면 하나 더 알아 둡�
 ### 인증서 핀닝은 전부 없애야 하나요?
 
 공식 안내는 리프·중간 인증서 핀을 제거하라는 것입니다. 그 밖의 고정 방식에 대해서는 공식 문서가 따로 말하지 않습니다. 보안 정책상 핀이 필요하면 공식 문구를 근거로 보안팀과 협의합니다.
+
+### Do I need to change my code for the Claude API P-384 certificate change?
+
+Usually not. Only clients or proxies that use TLS 1.2 without P-384, or that pin leaf or intermediate certificates, need changes. Enabling TLS 1.3 is the recommended fix because the Claude API will require TLS 1.3 in the future.
 
 ## 참고 자료
 

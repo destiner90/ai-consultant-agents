@@ -74,6 +74,8 @@ def check_post(text, base_dir=None):
             fails.append(f"그림 대체 텍스트(alt) 없음: {src}")
         if base_dir is not None and not re.match(r"(?i)^(https?|data):", src) and not (Path(base_dir) / src).is_file():
             fails.append(f"그림 파일 없음: {src}")
+    if not (isinstance(meta.get("title_en"), str) and meta.get("title_en").strip()):
+        fails.append("앞머리 title_en(영어 제목) 없음")
     if en_summary_words(body) < MIN_EN_WORDS:
         fails.append(f"해외 독자용 '> **EN summary**' 단락 없음 또는 {MIN_EN_WORDS}단어 미만")
     for b in BANNED:

@@ -9,6 +9,7 @@ title: "MCP 서버 직접 만들기 (2026)"
 description: "MCP 서버를 Python으로 만드는 방법을 정리했습니다."
 tags: [MCP, Claude, Python]
 slug: mcp-server-python
+title_en: "Build an MCP server in Python"
 sources:
   - https://a.example/1
   - https://a.example/2
@@ -30,7 +31,7 @@ def test_bad_post_lists_every_problem():
     bad = "---\ntitle: \"" + "가" * 61 + "\"\ntags: [A]\nslug: Bad_Slug\n---\n# 제목\n짧음 [확인 필요]\n"
     text = "\n".join(check_post(bad))
     for s in ["60자", "description 없음", "tags는 3~5개", "slug", "sources 3개", "'# ' 제목", "TL;DR",
-              "FAQ", "참고 자료", "본문이 짧음", "[확인 필요]", "그림 2개", "EN summary"]:
+              "FAQ", "참고 자료", "본문이 짧음", "[확인 필요]", "그림 2개", "EN summary", "title_en"]:
         assert s in text, s
 
 
