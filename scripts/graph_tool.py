@@ -148,30 +148,30 @@ HTML = """<!DOCTYPE html>
  header h1{font-size:16px;margin:0} .lg{display:flex;gap:12px;font-size:13px;flex-wrap:wrap}
  .lg span{display:inline-flex;align-items:center;gap:4px;cursor:pointer} .lg i{width:10px;height:10px;border-radius:50%;display:inline-block}
  .lg span.off{opacity:.3} input{padding:4px 8px;border:1px solid #ccc;border-radius:4px}
- #wrap{display:flex;height:calc(100vh - 50px)} canvas{flex:1} #info{width:300px;padding:14px;border-left:1px solid #e3e3e3;background:#fff;font-size:13px;overflow:auto}
+ #wrap{display:flex;height:calc(100vh - 50px)} #cw{flex:1;min-width:0;position:relative} canvas{position:absolute;inset:0;width:100%;height:100%;display:block} #info{width:300px;padding:14px;border-left:1px solid #e3e3e3;background:#fff;font-size:13px;overflow:auto}
  #info h2{font-size:15px;margin:0 0 6px} #info code{font-size:12px;background:#f2f2f2;padding:1px 4px;border-radius:3px;word-break:break-all}
 </style></head><body>
 <header><h1>나의 지식그래프</h1><div class="lg" id="lg"></div><input id="q" placeholder="노트 찾기"><span id="cnt" style="font-size:12px;color:#666"></span></header>
-<div id="wrap"><canvas id="c"></canvas><div id="info">노드를 누르면 연결과 출처가 보입니다. 드래그로 옮기고, 휠로 확대합니다.</div></div>
+<div id="wrap"><div id="cw"><canvas id="c"></canvas></div><div id="info">노드를 누르면 연결과 출처가 보입니다. 드래그로 옮기고, 휠로 확대합니다.</div></div>
 <script>
 const G = __DATA__;
 const cv=document.getElementById('c'), ctx=cv.getContext('2d'), info=document.getElementById('info');
 let W,H,scale=1,ox=0,oy=0; const hidden=new Set();
 function size(){W=cv.width=cv.clientWidth*devicePixelRatio;H=cv.height=cv.clientHeight*devicePixelRatio}
 size(); addEventListener('resize',size);
-const N=G.nodes.map((n,i)=>({...n,x:W/2+Math.cos(i)*200*Math.random(),y:H/2+Math.sin(i)*200*Math.random(),vx:0,vy:0}));
+const N=G.nodes.map((n,i)=>({...n,x:W/2+Math.cos(i)*W/4*Math.random(),y:H/2+Math.sin(i)*H/4*Math.random(),vx:0,vy:0}));
 const byId=Object.fromEntries(N.map(n=>[n.id,n]));
 const E=G.edges.map(e=>({s:byId[e.source],t:byId[e.target]}));
 document.getElementById('cnt').textContent=`노트 ${N.length} · 연결 ${E.length}`;
 const lg=document.getElementById('lg');
 for(const [t,c] of Object.entries(G.colors)){const s=document.createElement('span');s.innerHTML=`<i style="background:${c}"></i>${t}`;
  s.onclick=()=>{hidden.has(t)?hidden.delete(t):hidden.add(t);s.classList.toggle('off')};lg.appendChild(s)}
-let sel=null, q='';
+let sel=null, q='', drag=null, pan=null;
 document.getElementById('q').oninput=e=>{q=e.target.value.trim().toLowerCase()};
 const vis=n=>!hidden.has(n.type);
 function step(){
- for(const a of N){if(!vis(a))continue;for(const b of N){if(a===b||!vis(b))continue;let dx=a.x-b.x,dy=a.y-b.y,d=Math.hypot(dx,dy)||1;const f=9000/(d*d);a.vx+=dx/d*f;a.vy+=dy/d*f}}
- for(const e of E){if(!vis(e.s)||!vis(e.t))continue;let dx=e.t.x-e.s.x,dy=e.t.y-e.s.y,d=Math.hypot(dx,dy)||1;const f=(d-140)*0.01;e.s.vx+=dx/d*f;e.s.vy+=dy/d*f;e.t.vx-=dx/d*f;e.t.vy-=dy/d*f}
+ for(const a of N){if(!vis(a))continue;for(const b of N){if(a===b||!vis(b))continue;let dx=a.x-b.x,dy=a.y-b.y,d=Math.hypot(dx,dy)||1;const f=40000*devicePixelRatio/(d*d);a.vx+=dx/d*f;a.vy+=dy/d*f}}
+ for(const e of E){if(!vis(e.s)||!vis(e.t))continue;let dx=e.t.x-e.s.x,dy=e.t.y-e.s.y,d=Math.hypot(dx,dy)||1;const f=(d-170*devicePixelRatio)*0.01;e.s.vx+=dx/d*f;e.s.vy+=dy/d*f;e.t.vx-=dx/d*f;e.t.vy-=dy/d*f}
  for(const n of N){n.vx+=(W/2-n.x)*0.0008;n.vy+=(H/2-n.y)*0.0008;if(n!==drag){n.x+=n.vx;n.y+=n.vy}n.vx*=0.85;n.vy*=0.85}
 }
 function draw(){
@@ -181,16 +181,19 @@ function draw(){
  for(const n of N){if(!vis(n))continue;const r=7+Math.sqrt(n.degree)*4, dim=(nb&&!nb.has(n))||(q&&!n.id.toLowerCase().includes(q));
   ctx.globalAlpha=dim?.2:1;ctx.fillStyle=n.color;ctx.beginPath();ctx.arc(n.x,n.y,r,0,7);ctx.fill();
   if(n===sel){ctx.strokeStyle='#000';ctx.lineWidth=2;ctx.stroke()}
-  ctx.fillStyle='#222';ctx.font=`${12*devicePixelRatio}px sans-serif`;ctx.fillText(n.id,n.x+r+3,n.y+4);ctx.globalAlpha=1}
+  ctx.fillStyle='#222';ctx.font=`${12*devicePixelRatio/Math.min(scale,1)}px sans-serif`;ctx.fillText(n.id,n.x+r+3,n.y+4);ctx.globalAlpha=1}
 }
-(function loop(){step();draw();requestAnimationFrame(loop)})();
+let frame=0, userMoved=false;
+function fit(){const v=N.filter(vis);if(!v.length)return;const pad=120*devicePixelRatio;
+ const xs=v.map(n=>n.x),ys=v.map(n=>n.y),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
+ scale=Math.min(W/(x1-x0+2*pad),H/(y1-y0+2*pad),1.5);ox=W/2-(x0+x1)/2*scale;oy=H/2-(y0+y1)/2*scale}
+(function loop(){step();if(!userMoved&&frame++<400)fit();draw();requestAnimationFrame(loop)})();
 const pt=e=>{const b=cv.getBoundingClientRect();return{x:((e.clientX-b.left)*devicePixelRatio-ox)/scale,y:((e.clientY-b.top)*devicePixelRatio-oy)/scale}};
 const hit=p=>N.find(n=>vis(n)&&Math.hypot(n.x-p.x,n.y-p.y)<10+Math.sqrt(n.degree)*4);
-let drag=null,pan=null;
-cv.onmousedown=e=>{const p=pt(e),n=hit(p);if(n){drag=n;select(n)}else pan={x:e.clientX,y:e.clientY,ox,oy}};
+cv.onmousedown=e=>{userMoved=true;const p=pt(e),n=hit(p);if(n){drag=n;select(n)}else pan={x:e.clientX,y:e.clientY,ox,oy}};
 onmousemove=e=>{if(drag){const p=pt(e);drag.x=p.x;drag.y=p.y}else if(pan){ox=pan.ox+(e.clientX-pan.x)*devicePixelRatio;oy=pan.oy+(e.clientY-pan.y)*devicePixelRatio}};
 onmouseup=()=>{drag=null;pan=null};
-cv.onwheel=e=>{e.preventDefault();const k=e.deltaY<0?1.1:0.9;scale*=k};
+cv.onwheel=e=>{e.preventDefault();userMoved=true;const k=e.deltaY<0?1.1:0.9;scale*=k};
 function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
 function select(n){sel=n;const nb=E.filter(e=>e.s===n||e.t===n).map(e=>e.s===n?e.t:e.s);
  info.innerHTML=`<h2>${esc(n.id)}</h2><div>${esc(n.type)}${n.status?' · '+esc(n.status):''} · 연결 ${nb.length}</div>
