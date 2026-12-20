@@ -1,0 +1,10 @@
+{
+  "monthly_usd": 15,
+  "max_posts_per_week": 5,
+  "defaults": {
+    "velog-writer": 1.08,
+    "velog-writer-lite": 0.55,
+    "trend-scout": 0.49
+  },
+  "_설명": "monthly_usd만 바꾸면 된다. defaults는 실측이 없을 때 쓰는 1회 단가(USD). velog-writer는 2026-12-20 실측, lite는 Opus의 절반으로 잡은 추정값이며 실측이 쌓이면 자동으로 대체된다."
+}

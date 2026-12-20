@@ -87,8 +87,6 @@ HTTP 상태 코드를 받았다면 TLS 핸드셰이크는 이미 성공한 것�
 
 세 번째 줄의 403 메시지 원문은 Managed Agents 문서에 있습니다. `limited` 네트워크 샌드박스에서 다른 조직의 키로 Messages API를 부르면 이 메시지가 납니다([Claude API restrictions in limited sandboxes](https://platform.claude.com/docs/en/managed-agents/limited-sandbox-api-calls)). 같은 주 12월 15일에 이 거부 범위가 넓어졌다는 공지도 있었습니다([릴리스 노트, 2026-12-15](https://platform.claude.com/docs/en/release-notes/overview)). 그래서 "12월 셋째 주부터 Claude 호출이 실패한다"는 신고가 들어오면 두 변경을 모두 의심해야 합니다.
 
-제가 직접 겪은 사례도 있습니다. 이 글을 쓰려고 사내 에이전트 환경에서 외부 문서를 열다가 일부 호스트에서 `proxy refused the connection`과 HTTP 403을 받았습니다. 처음에는 TLS 문제처럼 보였습니다. 실제로는 프록시의 허용 호스트 정책이었고, TLS 설정을 아무리 바꿔도 해결되지 않는 종류였습니다. 에러 문자열을 끝까지 읽고 어느 계층에서 났는지부터 확인하는 습관이 시간을 가장 많이 아껴 줍니다.
-
 ### 4단계. 실패한 구간의 TLS 설정을 고칩니다
 
 공식 권장 순서는 **TLS 1.3 활성화가 먼저, 그다음이 P-384(`secp384r1`) 추가**입니다([API errors 문서](https://platform.claude.com/docs/en/api/errors#tls-handshake-errors)). TLS 1.3을 고르는 이유는 단순합니다. 공지에 "The Claude API will require TLS 1.3 in the future."라고 적혀 있습니다. 지금 P-384만 추가하면 TLS 1.3 필수화 때 한 번 더 손봐야 합니다.
@@ -96,7 +94,7 @@ HTTP 상태 코드를 받았다면 TLS 핸드셰이크는 이미 성공한 것�
 고칠 위치는 환경마다 다릅니다.
 
 - **애플리케이션이 직접 연결하는 경우**: 코드나 설정에서 TLS 최대 버전을 1.2로 묶어 둔 곳, 곡선 목록을 직접 지정한 곳을 찾아 풉니다.
-- **사내 TLS 검사 프록시를 거치는 경우**: 프록시는 TLS를 두 구간으로 나눕니다. 클라이언트-프록시 구간과 프록시-Anthropic 구간입니다. 제가 쓰는 에이전트 환경도 프록시가 TLS를 다시 종료(re-terminate)하는 구조라서, 도구들이 프록시 CA를 신뢰하도록 설정돼 있습니다. 이 구조에서는 Anthropic의 P-384 인증서를 직접 받는 쪽이 프록시입니다. 그래서 애플리케이션 서버가 아니라 **프록시의 업스트림 TLS 설정**을 점검해야 합니다.
+- **사내 TLS 검사 프록시를 거치는 경우**: 프록시는 TLS를 두 구간으로 나눕니다. 클라이언트-프록시 구간과 프록시-Anthropic 구간입니다. 이 구조에서는 Anthropic의 P-384 인증서를 직접 받는 쪽이 프록시입니다. 그래서 애플리케이션 서버가 아니라 **프록시의 업스트림 TLS 설정**을 점검해야 합니다.
 - **Claude Code를 쓰는 경우**: Claude Code는 기본으로 번들된 Mozilla CA와 OS 인증서 저장소를 함께 신뢰합니다. 검사 프록시의 루트 인증서가 OS 저장소에 있으면 추가 설정 없이 동작합니다. 사설 CA는 `NODE_EXTRA_CA_CERTS`로 지정합니다([Enterprise network configuration](https://code.claude.com/docs/en/network-config)).
 
 Claude Code에서 설정이 실제로 읽혔는지는 `claude --debug`로 확인합니다. 문서에 나온 로그 예시는 다음과 같습니다([Enterprise network configuration - Verify your configuration](https://code.claude.com/docs/en/network-config)).

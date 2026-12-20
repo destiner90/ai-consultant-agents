@@ -18,6 +18,7 @@ Claude Code에서 이 폴더를 열면 아래 서브에이전트와 스킬이 �
 | `blog-writer` | 인사이트를 네이버 블로그 글로 작성, 요청 시 임시저장(발행 안 함) | `outputs/blog/` |
 | `trend-scout` | velog 주제 후보 10개 수집·채점, 상위 5개를 대기열에 추가 | `outputs/velog/candidates/`, `queue.md` |
 | `velog-writer` | 대기열 1순위로 GEO(AI 검색 노출) 형식 velog 글 작성, 게이트 통과까지 | `outputs/velog/posts/` |
+| `velog-writer-lite` | velog-writer의 Sonnet 저비용판. 월 예산이 빠듯할 때 자동 선택 | `outputs/velog/posts/` |
 
 ## 공통 규칙
 - 사실·수치·인용에는 출처(URL 또는 `knowledge/` 파일 경로)를 단다. 출처 없는 수치는 `[확인 필요]`로 표시한다.
@@ -25,5 +26,5 @@ Claude Code에서 이 폴더를 열면 아래 서브에이전트와 스킬이 �
 - 산출물 파일명: `YYYY-MM-DD_<주제>.md`
 - 자료를 찾을 때는 `graph/_index.md`(지식그래프 목차)부터 보고, 노트의 `sources` 원문으로 근거를 확인한다.
 - 네이버 블로그는 임시저장까지만 한다. 발행은 사람이 한다.
-- velog는 사용자가 정한 예외다: `scripts/daily_velog.sh`가 하루 1회, `velog_gate.py`를 통과한 글만 발행한다. 에이전트가 직접 업로드하지 않는다.
+- velog는 사용자가 정한 예외다: `scripts/daily_velog.sh`가 하루 1회, `velog_budget.py`가 월 예산 안에서 쓸지·어떤 모델로 쓸지 정하고, `velog_gate.py`를 통과한 글만 발행한다. 에이전트가 직접 업로드하지 않는다.
 - 존재하지 않는 논문·통계·고객 사례를 만들어내지 않는다. 모르면 모른다고 쓴다.

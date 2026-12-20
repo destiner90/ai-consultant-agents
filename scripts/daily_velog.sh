@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# 하루 한 번 velog 자동 발행: 후보 확보 → 글 작성 → 품질 검사 → 업로드
+# 하루 한 번 velog 자동 발행: 예산 판단 → 후보 확보 → 글 작성 → 품질 검사 → 업로드
+# 예산은 config/velog_budget.json의 monthly_usd. 현황: python3 scripts/velog_budget.py report
 #
 #   scripts/daily_velog.sh                 # 기본: 검사 통과 시 공개 발행
 #   VELOG_MODE=draft scripts/daily_velog.sh  # 임시저장만 (처음 1~2주 권장)
@@ -18,18 +19,27 @@ if [ -f "$DONE" ] && grep -q "^$TODAY " "$DONE"; then
   log "오늘은 이미 올렸습니다: $(grep "^$TODAY " "$DONE")"; exit 0
 fi
 
-# 1) 대기열에 쓸 후보가 2개 미만이면 트렌드 후보 탐색
-PENDING=$(grep -c '^- \[ \]' outputs/velog/queue.md 2>/dev/null || true)
-if [ "${PENDING:-0}" -lt 2 ]; then
-  log "후보 ${PENDING:-0}개 → trend-scout 실행"
-  scripts/run_agent.sh trend-scout "오늘 날짜 기준으로 velog에 쓸 트렌드 주제 후보를 찾아 점수표와 상위 5개 상세를 만들고 queue.md에 추가해줘." 4 >> "$LOG" 2>&1
-fi
+notify() {  # PC 알림 (macOS / Linux 데스크톱). 없으면 로그만 남긴다.
+  if command -v osascript >/dev/null; then osascript -e "display notification \"$1\" with title \"velog\"" || true
+  elif command -v notify-send >/dev/null; then notify-send velog "$1" || true; fi
+}
 
-# 2) 오늘 글이 없으면 velog-writer 실행
+# 0) 예산 판단: 이번 달 남은 돈으로 오늘 쓸지, 어떤 모델로 쓸지
 POST="$(ls -t outputs/velog/posts/${TODAY}_*.md 2>/dev/null | head -1 || true)"
 if [ -z "$POST" ]; then
-  log "velog-writer 실행"
-  scripts/run_agent.sh velog-writer "queue.md에서 총점이 가장 높은 미작성 후보로 오늘 velog 글을 써줘. 검사(velog_gate.py)를 통과시켜." 5 >> "$LOG" 2>&1
+  eval "$(python3 scripts/velog_budget.py plan)"
+  log "예산 \$${SPENT}/\$${BUDGET} 사용, 하루 할당 \$${ALLOWANCE} → ${DECISION} ${AGENT} (${REASON})"
+  if [ "$DECISION" != "write" ]; then notify "오늘은 쉽니다: ${REASON}"; exit 0; fi
+
+  # 1) 대기열 후보가 2개 미만이면 트렌드 후보 탐색
+  if [ "$SCOUT" = "1" ]; then
+    log "후보 부족 → trend-scout 실행 (상한 \$${SCOUT_CAP})"
+    scripts/run_agent.sh trend-scout "오늘 날짜 기준으로 velog에 쓸 트렌드 주제 후보를 찾아 점수표와 상위 5개 상세를 만들고 queue.md에 추가해줘." "$SCOUT_CAP" >> "$LOG" 2>&1
+  fi
+
+  # 2) 글 작성 (예산에 따라 velog-writer 또는 velog-writer-lite)
+  log "${AGENT} 실행 (예상 \$${EST}, 상한 \$${CAP})"
+  scripts/run_agent.sh "$AGENT" "queue.md에서 총점이 가장 높은 미작성 후보로 오늘 velog 글을 써줘. 검사(velog_gate.py)를 통과시켜." "$CAP" >> "$LOG" 2>&1 || true
   POST="$(ls -t outputs/velog/posts/${TODAY}_*.md 2>/dev/null | head -1 || true)"
 fi
 [ -n "$POST" ] || { log "글이 만들어지지 않았습니다. 중단"; exit 1; }
@@ -40,6 +50,7 @@ if python3 scripts/velog_gate.py "$POST" >> "$LOG" 2>&1 && [ "$MODE" = "publish"
 OUT="$(node scripts/velog_publish.mjs post "$POST" $FLAG --headless --keep-open=false 2>&1 | tee -a "$LOG")"
 RESULT="$(echo "$OUT" | sed -n 's/^RESULT=//p' | tail -1)"
 log "업로드 결과: ${RESULT:-failed}"
+notify "${RESULT:-failed}: ${POST##*/}"
 
 if [ "$RESULT" = "published" ] || [ "$RESULT" = "draft" ]; then
   echo "$TODAY $RESULT $POST" >> "$DONE"

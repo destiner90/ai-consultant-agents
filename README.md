@@ -117,7 +117,21 @@ node scripts/velog_publish.mjs post outputs/velog/posts/<글>.md --dry-run
 node scripts/velog_publish.mjs post outputs/velog/posts/<글>.md --draft
 ```
 
-**3) 매일 오전 9시 자동 실행 (crontab -e)**
+**3) 월 예산 정하기** — `config/velog_budget.json`의 `monthly_usd`만 바꾸면 된다(기본 $15).
+매일 아침 `velog_budget.py`가 이번 달 쓴 돈을 보고 정한다. 하루 할당(남은 예산 ÷ 남은 일수)이 Opus 글 단가(실측 $1.08) 이상이면 Opus로, Sonnet 단가 이상이면 Sonnet판(`velog-writer-lite`)으로 쓴다. 그보다 적으면 며칠 간격을 두고 쓴다. 예산이 바닥나면 그달은 멈춘다. 단가는 실측 로그가 쌓이면 최근 5회 평균으로 바뀐다.
+```bash
+python3 scripts/velog_budget.py report
+```
+
+| 월 예산 | 예상 운영 |
+|---|---|
+| $36 이상 | 매일 Opus (주간 상한 `max_posts_per_week` 기본 5편이 먼저 걸림) |
+| $15 (기본) | 월초 Opus 위주, 이후 Sonnet. 대략 주 4~5편 |
+| $8 | Sonnet으로 2일 간격, 월 13편 안팎 |
+
+Sonnet 단가 $0.55는 Opus 실측의 절반으로 잡은 추정값이다. 첫 실행 후 실측으로 바뀐다.
+
+**4) 매일 오전 9시 자동 실행 (crontab -e)**
 ```bash
 0 9 * * * cd ~/ai-consultant-agents && VELOG_MODE=draft ./scripts/daily_velog.sh >> logs/velog_cron.log 2>&1
 ```
