@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><title>mock velog write</title></head>
+<body>
+<!-- velog 글쓰기 화면의 구조만 흉내 낸 테스트용 페이지 (실제 velog 아님) -->
+<textarea placeholder="제목을 입력하세요" id="title"></textarea>
+<div id="tags"></div>
+<input placeholder="태그를 입력하세요" id="tag" onkeydown="if(event.key==='Enter'){const s=document.createElement('span');s.className='tag';s.textContent=this.value;document.getElementById('tags').appendChild(s);this.value=''}">
+<div class="CodeMirror" id="cm" style="min-height:200px"></div>
+<footer>
+  <button onclick="window.exited=true">나가기</button>
+  <button onclick="window.drafted=true">임시저장</button>
+  <button onclick="document.getElementById('modal').style.display='block'">출간하기</button>
+</footer>
+<div id="modal" style="display:none">
+  <textarea placeholder="당신의 포스트를 짧게 소개해보세요." id="desc"></textarea>
+  <div class="url-input"><input id="slug"></div>
+  <button onclick="document.getElementById('modal').style.display='none'">취소</button>
+  <button onclick="window.published=true">출간하기</button>
+</div>
+<script>
+  // CodeMirror 5가 래퍼 요소에 인스턴스를 붙이는 방식을 흉내 낸다
+  const el = document.getElementById('cm');
+  el.CodeMirror = { v: '', setValue(x) { this.v = x; el.textContent = x; }, getValue() { return this.v; } };
+</script>
+</body></html>

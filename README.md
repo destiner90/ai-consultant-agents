@@ -96,10 +96,37 @@ node scripts/naver_blog_draft.mjs draft outputs/blog/<글>.md
 ```
 임시저장이 끝나면 브라우저가 열린 채로 남는다. 내용을 확인한 뒤 태그를 넣고 직접 발행한다. 블로그 ID는 `.claude/skills/naver-blog-post/references/profile.md`에 적는다.
 
+### velog 하루 1회 자동 발행
+흐름은 이렇다. `trend-scout`가 주제 후보를 찾아 점수를 매기고 `outputs/velog/queue.md`에 쌓는다. `velog-writer`가 1순위로 글을 쓴다. `velog_gate.py`가 형식을 검사하고, 통과한 글만 `velog_publish.mjs`가 올린다. `daily_velog.sh`가 이 과정을 하루 한 번 묶어서 돌린다.
+
+**1) 로그인은 한 번, 직접 한다.** 비밀번호를 파일이나 채팅에 넣지 않는다. 전용 브라우저 프로필(`~/.ai-consultant-agents/velog-profile`)에 로그인 상태가 남는다.
+```bash
+npm install && npx playwright install chromium
+```
+
+```bash
+npm run velog:login
+```
+
+**2) 수동으로 한 편 올려 보기**
+```bash
+node scripts/velog_publish.mjs post outputs/velog/posts/<글>.md --dry-run
+```
+
+```bash
+node scripts/velog_publish.mjs post outputs/velog/posts/<글>.md --draft
+```
+
+**3) 매일 오전 9시 자동 실행 (crontab -e)**
+```bash
+0 9 * * * cd ~/ai-consultant-agents && VELOG_MODE=draft ./scripts/daily_velog.sh >> logs/velog_cron.log 2>&1
+```
+처음 1~2주는 `VELOG_MODE=draft`로 두고 임시저장된 글을 직접 확인한다. 품질이 괜찮으면 `VELOG_MODE=publish`로 바꾼다. 게이트를 통과하지 못한 글은 publish 모드에서도 임시저장으로 내려간다. 같은 날 두 번 올리지 않는다. `VELOG_PUSH=1`을 주면 기록 커밋을 원격에도 push한다.
+
 ## 4. 폴더 구조
 ```
 CLAUDE.md                  공통 규칙 (출처 표기, 기밀 보호, 날조 금지)
-.claude/agents/            에이전트 4개
+.claude/agents/            에이전트 8개
 .claude/skills/            제안서 목차·테크레이더 형식·논문 투고 가이드
 templates/                 제안서·논문 템플릿
 knowledge/                 내 자료 (회사 소개, 과거 제안서, 논문 PDF) - git 제외
