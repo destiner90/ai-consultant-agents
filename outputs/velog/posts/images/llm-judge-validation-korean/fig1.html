@@ -1,0 +1,17 @@
+<div class="fig">
+  <div class="fig-title">LLM judge 검증 5단계 <span class="en">Five steps to validate an LLM judge before trusting it</span></div>
+  <div class="fig-body">
+    <div class="flow">
+      <div class="node">1. 평가셋<small>질문 50개<br>답 못 하는 질문 포함</small></div>
+      <div class="arrow"></div>
+      <div class="node c1">2. 사람 라벨<small>2명 독립 채점<br>사람끼리 일치도 확인</small></div>
+      <div class="arrow"></div>
+      <div class="node">3. judge 채점<small>루브릭 고정<br>순서 교환 2회</small></div>
+      <div class="arrow"></div>
+      <div class="node c2">4. 일치도<small>% 일치 + kappa<br>틀린 곳 직접 보기</small></div>
+      <div class="arrow"></div>
+      <div class="node">5. 합격선<small>통과 시 judge 사용<br>실패 시 루브릭 수정</small></div>
+    </div>
+  </div>
+  <div class="fig-src">그림: 저자 작성 · Figure by author</div>
+</div>

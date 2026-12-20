@@ -1,0 +1,14 @@
+<div class="fig">
+  <div class="fig-title">질문 유형별 라우팅 <span class="en">Routing by question type</span></div>
+  <div class="fig-body">
+    <div class="flow vertical">
+      <div class="node">사용자 질문 → 질문 유형 분류(라우터)<small>규칙 또는 LLM 분류. 권한 필터는 모든 경로 앞에서 적용</small></div><div class="arrow"></div>
+      <div class="cards cols-3">
+        <div class="card c1"><span class="tag">단일 사실 · 품번 · 조항</span><h3>하이브리드 + 리랭커</h3><p>"이 규격의 허용 공차는?"</p></div>
+        <div class="card c3"><span class="tag">관계 · 다단계 · 전체 요약</span><h3>GraphRAG</h3><p>"이 부품 변경이 영향 준 문서 전체는?"</p></div>
+        <div class="card c2"><span class="tag">모호 · 여러 출처 비교</span><h3>에이전틱 RAG</h3><p>"A와 B 절차를 비교해 달라"</p></div>
+      </div>
+    </div>
+  </div>
+  <div class="fig-src">그림: 저자 작성(설계 제안, 실측 결과 아님) · Figure by author (design proposal, not measured)</div>
+</div>

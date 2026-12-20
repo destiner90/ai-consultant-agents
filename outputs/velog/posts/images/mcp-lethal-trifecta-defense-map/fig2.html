@@ -1,0 +1,17 @@
+<div class="fig">
+<div class="fig-title">간접 prompt injection 공격 경로<span class="en">Indirect prompt injection: attack sequence</span></div>
+<div class="fig-body">
+<div class="flow">
+<div class="node c2">① 공격자가 문서·메일에 지시문 삽입<small>Attacker plants instructions</small></div><div class="arrow"></div>
+<div class="node">② 에이전트가 그 콘텐츠를 읽음<small>Agent reads untrusted content</small></div><div class="arrow"></div>
+<div class="node">③ 모델이 지시문을 명령으로 따름<small>Model follows it as an instruction</small></div>
+</div>
+<div style="height:18px"></div>
+<div class="flow">
+<div class="node c1">④ 민감 데이터 도구를 호출<small>Reads private data via a tool</small></div><div class="arrow"></div>
+<div class="node c3">⑤ 외부 전송 도구로 내보냄<small>Sends it out via an outbound tool</small></div><div class="arrow"></div>
+<div class="node">⑥ 호출 이력이 로그에 남도록 해 둠<small>Tool calls should leave an audit trail</small></div>
+</div>
+</div>
+<div class="fig-src">그림: 저자 작성 · Figure by author. 근거: martinfowler.com/articles/agentic-ai-security.html (지시와 데이터를 엄밀히 분리할 방법이 없다는 설명)</div>
+</div>

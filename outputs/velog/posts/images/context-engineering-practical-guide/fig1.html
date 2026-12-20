@@ -1,0 +1,14 @@
+<div class="fig">
+  <div class="fig-title">컨텍스트 엔지니어링 한 장 요약 <span class="en">Context engineering at a glance</span></div>
+  <div class="fig-sub">모델이 한 번 추론할 때 보는 토큰 전체가 설계 대상이다</div>
+  <div class="fig-body">
+    <div class="layers">
+      <div class="layer"><b>시스템 프롬프트</b><span>역할, 규칙, 출력 형식. 프롬프트 엔지니어링이 다루던 영역</span></div>
+      <div class="layer"><b>도구 정의 · MCP</b><span>도구 이름, 설명, 스키마. 많을수록 시작부터 자리를 차지한다</span></div>
+      <div class="layer"><b>외부 데이터</b><span>검색 결과, 파일 내용, 도구가 돌려준 결과</span></div>
+      <div class="layer"><b>메시지 이력</b><span>이전 턴의 대화와 도구 호출 기록. 턴마다 쌓인다</span></div>
+      <div class="layer c2"><b>결과: 한정된 attention budget</b><span>토큰이 늘수록 정확도와 재현율이 떨어진다(context rot). 신호가 높은 최소 토큰을 남기는 것이 목표</span></div>
+    </div>
+  </div>
+  <div class="fig-src">출처: Anthropic Engineering(2025-09-29), Claude Docs Context windows · 그림: 저자 작성 · Figure by author</div>
+</div>

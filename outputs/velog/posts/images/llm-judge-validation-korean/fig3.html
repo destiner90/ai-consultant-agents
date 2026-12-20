@@ -1,0 +1,14 @@
+<div class="fig">
+  <div class="fig-title">규칙 검사와 judge 채점의 역할 분담 <span class="en">Rule checks vs LLM judge: who grades what</span></div>
+  <div class="fig-body">
+    <table class="cmp">
+      <tr><th>채점 항목</th><th>규칙 기반 검사</th><th>LLM judge</th></tr>
+      <tr><td>근거 문서 ID 포함</td><td>문자열 일치로 확정</td><td>쓰지 않음</td></tr>
+      <tr><td>숫자·단위·날짜 일치</td><td>정규식으로 확정</td><td>단위 변환이 필요할 때만</td></tr>
+      <tr><td>"모르겠다"로 답했는가</td><td>키워드로 1차 확인</td><td>애매한 문장만 보조</td></tr>
+      <tr><td>답이 근거 문장에 충실한가</td><td>불가능</td><td>사람 라벨로 검증한 뒤 사용</td></tr>
+      <tr><td>설명이 질문에 맞는가</td><td>불가능</td><td>사람 라벨로 검증한 뒤 사용</td></tr>
+    </table>
+  </div>
+  <div class="fig-src">그림: 저자 작성 · Figure by author</div>
+</div>

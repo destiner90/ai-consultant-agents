@@ -1,0 +1,12 @@
+<div class="fig">
+  <div class="fig-title">세 방식 비교 <span class="en">Hybrid vs GraphRAG vs Agentic RAG</span></div>
+  <div class="fig-body">
+    <table class="cmp">
+      <tr><th></th><th>하이브리드 + 리랭커</th><th>GraphRAG</th><th>에이전틱 RAG</th></tr>
+      <tr><td>강한 질문</td><td>정확 일치, 단일 근거</td><td>다단계 추론, 코퍼스 전체 질문</td><td>검색을 여러 번 해야 하는 질문</td></tr>
+      <tr><td>추가 비용</td><td>리랭커 호출</td><td>색인 때 그래프·요약 생성(오프라인)</td><td>질문마다 LLM 호출 증가</td></tr>
+      <tr><td>디버깅</td><td>쉬움</td><td>그래프 품질에 의존</td><td>경로가 매번 달라 어려움</td></tr>
+    </table>
+  </div>
+  <div class="fig-src">근거: arXiv 2604.09666, 2404.16130, 2606.25656 초록 · 표의 비용·디버깅 열은 저자 판단</div>
+</div>

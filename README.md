@@ -117,6 +117,19 @@ node scripts/velog_publish.mjs post outputs/velog/posts/<글>.md --dry-run
 node scripts/velog_publish.mjs post outputs/velog/posts/<글>.md --draft
 ```
 
+**밀린 글 한 번에 임시저장** — 아직 올리지 않은 글(`logs/velog_published.txt`에 없는 글)을 모두 임시저장한다. 글 속 그림(`images/<slug>/*.png`)은 velog에 먼저 올리고 주소를 바꿔 넣는다. 그림 업로드가 실패하면 그 자리에 "그림 자리" 안내를 남기니, velog 편집 화면에서 해당 PNG를 끌어다 넣으면 된다.
+```bash
+node scripts/velog_publish.mjs drafts --dry-run
+```
+
+```bash
+node scripts/velog_publish.mjs drafts
+```
+
+**그림과 영어 요약** — 글마다 그림 2~4개를 HTML로 그려 `node scripts/render_figure.mjs`로 PNG를 만든다(테마: `scripts/figure_kit/theme.css`). TL;DR 아래에 `> **EN summary**` 영어 요약을 둬서 해외 독자와 영어 AI 검색에도 걸리게 한다. 둘 다 `velog_gate.py`가 검사한다.
+
+**비용 장부** — velog 에이전트 비용은 `logs/usage.jsonl`(이 PC)과 `outputs/velog/usage.jsonl`(git으로 공유)에 함께 남는다. 다른 PC나 클라우드에서 쓴 비용도 `git pull` 후 예산 계산에 들어간다.
+
 **3) 월 예산 정하기** — `config/velog_budget.json`의 `monthly_usd`만 바꾸면 된다(기본 $15).
 매일 아침 `velog_budget.py`가 이번 달 쓴 돈을 보고 정한다. 하루 할당(남은 예산 ÷ 남은 일수)이 Opus 글 단가(실측 $1.08) 이상이면 Opus로, Sonnet 단가 이상이면 Sonnet판(`velog-writer-lite`)으로 쓴다. 그보다 적으면 며칠 간격을 두고 쓴다. 예산이 바닥나면 그달은 멈춘다. 단가는 실측 로그가 쌓이면 최근 5회 평균으로 바뀐다.
 ```bash

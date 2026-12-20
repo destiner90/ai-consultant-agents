@@ -1,0 +1,13 @@
+<div class="fig">
+<div class="fig-title">세 방식 비교<span class="en">Three approaches compared</span></div>
+<div class="fig-body">
+<table class="cmp">
+<tr><th></th><th>워크플로<br>Workflow</th><th>단일 에이전트<br>Single agent</th><th>멀티 에이전트<br>Multi-agent</th></tr>
+<tr><td>다음 단계를 정하는 쪽</td><td>코드</td><td>모델 (루프)</td><td>리드 모델이 하위 모델에 위임</td></tr>
+<tr><td>잘 맞는 일</td><td>정의가 분명한 작업</td><td>단계 수를 예측 못 하는 열린 문제</td><td>병렬화가 큰 일, 한 컨텍스트에 안 들어가는 정보</td></tr>
+<tr><td>토큰 사용 (Anthropic 보고)</td><td>보고 없음</td><td>채팅의 약 4배</td><td>채팅의 약 15배</td></tr>
+<tr><td>잘 안 맞는 일</td><td>경로를 예측 못 하는 일</td><td>단순 고정 절차</td><td>컨텍스트 공유·의존성이 많은 일</td></tr>
+</table>
+</div>
+<div class="fig-src">출처: anthropic.com/engineering/building-effective-agents (2024-12-19), anthropic.com/engineering/multi-agent-research-system (2025-06-13). 토큰 배수는 Anthropic 리서치 시스템 측정치.</div>
+</div>

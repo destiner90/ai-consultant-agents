@@ -1,3 +1,13 @@
 {"agent": "trend-scout", "total_cost_usd": 0.49172170000000004, "ts": "2026-12-20T13:01:01", "session_id": "d977eb91-b720-4d93-9437-bab04277325f"}
 {"agent": "velog-writer", "total_cost_usd": 1.0823052000000002, "ts": "2026-12-20T13:06:38", "session_id": "574c68a2-764a-4f6b-b076-32285c1c09d5"}
 {"agent": "trend-scout", "total_cost_usd": 1.5, "ts": "2026-12-20T13:50:00", "session_id": "manual-2026-12-20-scout2", "note": "실측 기록 실패(실행 중 스크립트 수정). --max-budget-usd 상한값을 보수적으로 기록"}
+{"agent": "velog-writer-lite", "total_cost_usd": 0.4777513000000001, "ts": "2026-12-20T13:50:09", "session_id": "a2159b6a-f5d5-4806-b478-7e537c71a638"}
+{"agent": "velog-writer-lite", "total_cost_usd": 0.5049861, "ts": "2026-12-20T13:50:22", "session_id": "dd7ef2e9-9aa6-4034-a525-3c6cf65c6a87"}
+{"agent": "velog-writer-lite", "total_cost_usd": 0.5999570999999999, "ts": "2026-12-20T13:50:30", "session_id": "d858b122-8353-40cf-92ee-02010407be43"}
+{"agent": "velog-writer-lite", "total_cost_usd": 0.2317786, "ts": "2026-12-20T13:51:15", "session_id": "5a399438-11da-47ac-8805-7a0346ab7f16"}
+{"agent": "velog-writer-lite", "total_cost_usd": 0.4949249, "ts": "2026-12-20T13:52:13", "session_id": "b5f7e496-d743-4773-964a-0d18241c36bd"}
+{"agent": "velog-writer-lite", "total_cost_usd": 0.5214001000000001, "ts": "2026-12-20T13:52:31", "session_id": "ae15efbb-b4cd-4555-8d7d-ac0d8cd4cc9e"}
+{"agent": "velog-writer-lite", "total_cost_usd": 0.4338327, "ts": "2026-12-20T13:54:07", "session_id": "f927bbd8-f32a-4957-8ac9-9f91746d6387"}
+{"agent": "velog-writer-lite", "total_cost_usd": 0.41217319999999996, "ts": "2026-12-20T13:54:11", "session_id": "d6537f48-8d01-4398-b610-d5c13e82c995"}
+{"agent": "velog-writer-lite", "total_cost_usd": 0.42980759999999996, "ts": "2026-12-20T13:54:17", "session_id": "6d730be6-0603-40f3-8e14-6293e8deac32"}
+{"agent": "velog-writer-lite", "total_cost_usd": 0.4449839, "ts": "2026-12-20T13:56:40", "session_id": "20ca5eac-f52f-407c-9566-3f47db1b63f6"}

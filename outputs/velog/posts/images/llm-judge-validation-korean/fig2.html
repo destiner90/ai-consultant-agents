@@ -1,0 +1,28 @@
+<div class="fig">
+  <div class="fig-title">일치율 90%인데 kappa가 0인 경우 <span class="en">90% agreement can still mean kappa = 0</span></div>
+  <div class="fig-sub">사람 라벨 50개: pass 45 / fail 5 (계산 예시, 실측 아님)</div>
+  <div class="fig-body">
+    <div class="vs">
+      <div class="side c2">
+        <h3>judge A: 전부 pass</h3>
+        <ul>
+          <li>일치율 = 45/50 = 0.90</li>
+          <li>우연 일치 기대값 = 0.90</li>
+          <li>kappa = (0.90 − 0.90) / 0.10 = <b>0</b></li>
+          <li>fail 5개를 하나도 못 잡음</li>
+        </ul>
+      </div>
+      <div class="mid">VS</div>
+      <div class="side c3">
+        <h3>judge B: 일부 구분</h3>
+        <ul>
+          <li>일치율 = 46/50 = 0.92</li>
+          <li>우연 일치 기대값 = 0.82</li>
+          <li>kappa = (0.92 − 0.82) / 0.18 ≈ <b>0.56</b></li>
+          <li>fail 3개를 잡고 pass 2개를 오판</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <div class="fig-src">그림: 저자 작성 · Figure by author (Cohen's kappa 정의식으로 직접 계산)</div>
+</div>

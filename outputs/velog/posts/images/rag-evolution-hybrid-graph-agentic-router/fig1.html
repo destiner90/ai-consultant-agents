@@ -1,0 +1,13 @@
+<div class="fig">
+  <div class="fig-title">RAG 4단계: 필요할 때만 한 칸씩 올린다<span class="en">Four RAG stages: climb one step only when needed</span></div>
+  <div class="fig-body">
+    <div class="flow">
+      <div class="node">기본 RAG<small>벡터 검색 + 생성</small></div><div class="arrow"></div>
+      <div class="node c1">하이브리드 + 리랭커<small>BM25 + 벡터, 재정렬</small></div><div class="arrow"></div>
+      <div class="node">GraphRAG<small>엔티티 그래프, 커뮤니티 요약</small></div><div class="arrow"></div>
+      <div class="node c2">에이전틱 RAG<small>검색을 에이전트가 반복 제어</small></div>
+    </div>
+    <p class="note">저자 권고: 2단계를 먼저 만들고, 실패하는 질문 유형이 확인될 때만 3·4단계를 붙인다. 앞 단계는 뒤 단계에서도 부품으로 계속 쓰인다.</p>
+  </div>
+  <div class="fig-src">그림: 저자 작성 · Figure by author</div>
+</div>
