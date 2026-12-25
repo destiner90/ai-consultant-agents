@@ -17,6 +17,7 @@
     "made_for_kids": false,
     "viewport_crop": null,
     "agent_cap_usd": 1.0,
-    "category_id": "20"
+    "category_id": "20",
+    "scene": "bob_tower"
   }
 }

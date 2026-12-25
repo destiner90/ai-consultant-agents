@@ -172,3 +172,13 @@ def test_roblox_dark_box_finds_viewport():
             g[y * w + x] = 0  # 게임 화면(검은 시작 화면)
     assert roblox_shoot.dark_box(bytes(g), w, h) == (10, 4, 24, 12)
     assert roblox_shoot.dark_box(bytes([60] * (w * h)), w, h) is None
+
+
+def test_roblox_bob_variant_and_sources(tmp_path):
+    v = roblox_shoot.make_variant(5, "bob_tower", 3)
+    assert v["scene"] == "bob_tower" and v["episode"] == 3 and "Bob" in v["title"]
+    s, c = roblox_shoot.render_sources(v, tmp_path)
+    src = s.read_text()
+    assert "episode = 3" in src and f"bobDistance = {v['bobDistance']}" in src and "--@PARAMS" not in src
+    old = roblox_shoot.make_variant(5, "tower_blast")
+    assert "episode" not in old and "Bob" not in old["title"]
