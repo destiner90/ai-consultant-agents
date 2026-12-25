@@ -1,0 +1,15 @@
+<div class="fig">
+  <div class="fig-title">같은 일, CLI vs MCP: 500줄 파일 줄 수 세기 <span class="en">Same task via CLI and via MCP (warm cache)</span></div>
+  <div class="fig-body">
+    <table class="cmp">
+      <tr><th></th><th>CLI<br><small>Bash(wc)</small></th><th>MCP<br><small>filesystem 1개</small></th><th>MCP<br><small>filesystem + 서버 3개</small></th></tr>
+      <tr><td>턴 수 · turns</td><td>2</td><td>3</td><td>3</td></tr>
+      <tr><td>입력 토큰 합 · input tokens</td><td>60,292</td><td>90,659</td><td>96,494</td></tr>
+      <tr><td>출력 토큰 · output</td><td>57</td><td>173</td><td>166</td></tr>
+      <tr><td>비용 · cost</td><td><b>$0.0070</b></td><td>$0.0213</td><td>$0.0238</td></tr>
+      <tr><td>추가 턴의 원인 · why</td><td>-</td><td colspan="2">MCP 도구 스키마를 ToolSearch로 먼저 불러옴 / schema loaded via ToolSearch first</td></tr>
+    </table>
+    <p class="note">캐시가 따뜻한 2회차 값. 1회차(콜드)는 실행 순서에 따른 캐시 공유 효과가 커서 비교에서 뺐다. / Second (warm) run of each pair.</p>
+  </div>
+  <div class="fig-src">측정: 2026-12-25 · Claude Code 2.1.358, sonnet · Reproducible measurement</div>
+</div>

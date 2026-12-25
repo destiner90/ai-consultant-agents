@@ -1,0 +1,17 @@
+<div class="fig">
+  <div class="fig-title">MCP 파일 읽기 1회가 남긴 span 트리 <span class="en">Span tree for one MCP file read</span></div>
+  <div class="fig-body">
+    <div style="font-family:ui-monospace,Consolas,monospace;font-size:16px;line-height:1.9">
+      <div><b style="color:var(--c1)">claude_code.interaction</b> · invoke_agent <span style="float:right">2,238 ms</span></div>
+      <div style="padding-left:28px">├ claude_code.llm_request · chat <span style="float:right">794 ms</span></div>
+      <div style="padding-left:28px">├ <b>claude_code.tool</b> · ToolSearch <span style="float:right">2 ms</span></div>
+      <div style="padding-left:56px;color:var(--text-2)">├ tool.blocked_on_user · └ tool.execution</div>
+      <div style="padding-left:28px">├ claude_code.llm_request · chat <span style="float:right">857 ms</span></div>
+      <div style="padding-left:28px">├ <b style="color:var(--c2)">claude_code.tool · mcp__fs__read_text_file</b> <span style="float:right">13 ms</span></div>
+      <div style="padding-left:56px;color:var(--text-2)">├ tool.blocked_on_user 1.2 ms · └ tool.execution 11.2 ms</div>
+      <div style="padding-left:28px">└ claude_code.llm_request · chat <span style="float:right">514 ms</span></div>
+    </div>
+    <p class="note">시간 대부분은 모델 호출(llm_request)이고 MCP 도구 실행은 13 ms였다. MCP 도구 span에는 gen_ai.tool.name=read_text_file, gen_ai.tool.call.id가 붙는다. / Most time is model calls; the MCP tool span took 13 ms.</p>
+  </div>
+  <div class="fig-src">측정: 2026-12-25, Claude Code 2.1.358 · Reproducible measurement</div>
+</div>

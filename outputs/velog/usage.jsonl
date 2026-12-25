@@ -11,3 +11,4 @@
 {"agent": "velog-writer-lite", "total_cost_usd": 0.41217319999999996, "ts": "2026-12-20T13:54:11", "session_id": "d6537f48-8d01-4398-b610-d5c13e82c995"}
 {"agent": "velog-writer-lite", "total_cost_usd": 0.42980759999999996, "ts": "2026-12-20T13:54:17", "session_id": "6d730be6-0603-40f3-8e14-6293e8deac32"}
 {"agent": "velog-writer-lite", "total_cost_usd": 0.4449839, "ts": "2026-12-20T13:56:40", "session_id": "20ca5eac-f52f-407c-9566-3f47db1b63f6"}
+{"agent": "manual-measurement", "total_cost_usd": 1.8, "ts": "2026-12-25T13:00:00", "session_id": "manual-2026-12-25-mcp-measurements", "note": "MCP vs CLI 22회 $1.568 + OTel 4회 약 $0.2 (상한 반올림)"}

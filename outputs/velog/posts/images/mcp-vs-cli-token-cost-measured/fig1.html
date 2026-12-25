@@ -1,0 +1,19 @@
+<div class="fig">
+  <div class="fig-title">MCP 서버를 붙일 때 늘어나는 입력 토큰(요청 1건) <span class="en">Extra input tokens per request as MCP servers are added</span></div>
+  <div class="fig-body">
+    <p style="font-weight:700;margin-bottom:10px">tool search 켜짐 (Claude Code 2.1.358 기본값) · <span class="en">tool search on (default)</span></p>
+    <div class="bars">
+      <div class="bar" style="--v:.0157"><span class="label">서버 1개 (filesystem)</span><span class="track"><i></i></span><span class="val">+267</span></div>
+      <div class="bar" style="--v:.0223"><span class="label">서버 2개 (+memory)</span><span class="track"><i></i></span><span class="val">+380</span></div>
+      <div class="bar" style="--v:.1296"><span class="label">서버 4개 (+everything, thinking)</span><span class="track"><i></i></span><span class="val">+2,213</span></div>
+    </div>
+    <p style="font-weight:700;margin:24px 0 10px">tool search 끔 (ENABLE_TOOL_SEARCH=false) · <span class="en">tool search off</span></p>
+    <div class="bars">
+      <div class="bar" style="--v:.3772"><span class="label">서버 1개</span><span class="track"><i style="background:var(--c2)"></i></span><span class="val">+6,440</span></div>
+      <div class="bar" style="--v:.5524"><span class="label">서버 2개</span><span class="track"><i style="background:var(--c2)"></i></span><span class="val">+9,431</span></div>
+      <div class="bar" style="--v:1"><span class="label">서버 4개</span><span class="track"><i style="background:var(--c2)"></i></span><span class="val">+17,072</span></div>
+    </div>
+    <p class="note">서버 0개 대비 증가분. 기준선: 켜짐 30,816 / 끔 47,520 토큰. 같은 질문 2회 연속 실행, sonnet. / Delta vs. zero servers; baseline 30,816 (on) and 47,520 (off) tokens.</p>
+  </div>
+  <div class="fig-src">측정: 2026-12-25, 측정 스크립트로 재현 가능 · Reproducible measurement</div>
+</div>

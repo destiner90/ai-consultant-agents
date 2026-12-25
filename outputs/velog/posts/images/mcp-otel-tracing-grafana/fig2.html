@@ -1,0 +1,14 @@
+<div class="fig">
+  <div class="fig-title">trace는 어디까지 이어지나 <span class="en">How far the trace context travels</span></div>
+  <div class="fig-body">
+    <div class="flow">
+      <div class="node c1">배치 스크립트<small>TRACEPARENT 환경변수 설정<br>sets TRACEPARENT</small></div>
+      <div class="arrow"></div>
+      <div class="node c3">Claude Code<small>interaction span이 부모 trace에 붙음 ✓<br>joins the parent trace</small></div>
+      <div class="arrow"></div>
+      <div class="node c2">MCP 서버 (tools/call)<small>_meta: claudecode/toolUseId만 옴 ✗<br>no traceparent received</small></div>
+    </div>
+    <p class="note">서버 쪽 로그·span은 toolUseId(= span 속성 gen_ai.tool.call.id)로 이어 붙인다. / Correlate server logs by toolUseId, which equals gen_ai.tool.call.id on the tool span.</p>
+  </div>
+  <div class="fig-src">측정: 2026-12-25, 직접 만든 echo MCP 서버로 수신 요청 기록 · Reproducible measurement</div>
+</div>
