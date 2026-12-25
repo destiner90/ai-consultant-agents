@@ -58,8 +58,15 @@ def main(argv):
                                 "inputSettings": {"capture_cursor": False}, "sceneItemEnabled": True})
     items = req(cl, "GetInputPropertiesListPropertyItems", {"inputName": SOURCE, "propertyName": "window"})["propertyItems"]
     studio = [i for i in items if "robloxstudio" in str(i.get("itemValue", "")).lower()]
+    # 설정 창·팝업이 아니라 장소가 열린 메인 창("<장소 이름> - Roblox Studio")을 고른다
+    studio.sort(key=lambda i: (" - Roblox Studio" not in str(i.get("itemName", "")),
+                               "shorts-studio" not in str(i.get("itemName", "")).lower()))
     if studio:
-        req(cl, "SetInputSettings", {"inputName": SOURCE, "inputSettings": {"window": studio[0]["itemValue"], "capture_cursor": False}})
+        for i in studio:
+            print("   찾은 Studio 창:", i.get("itemName"))
+        # priority 0 = 창 제목으로 찾기 (같은 프로그램의 다른 창으로 넘어가지 않게)
+        req(cl, "SetInputSettings", {"inputName": SOURCE, "inputSettings": {"window": studio[0]["itemValue"],
+                                                                         "priority": 0, "capture_cursor": False}})
         print(f"✓ 창 캡처: {studio[0]['itemName']}")
     else:
         print("! Roblox Studio 창을 찾지 못했습니다. Studio를 켠 뒤 이 스크립트를 다시 실행하세요.")
