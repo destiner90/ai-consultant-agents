@@ -317,12 +317,14 @@ def hook_voice(text, wav):
 def contact_sheet(recording, out_png):
     """녹화를 2초에 한 장씩(최대 72초) 뽑아 한 장짜리 그림(바둑판)으로 만든다. 문제를 볼 때 이 그림을 보내면 된다."""
     out_png.parent.mkdir(parents=True, exist_ok=True)
+    dur = probe_seconds(recording) or 72
+    step = max(2, -(-int(dur) // 36))  # 36칸 안에 영상 전체가 들어가게
     subprocess.run([ffmpeg(), "-y", "-hide_banner", "-loglevel", "error", "-i", str(recording),
-                    "-vf", "fps=1/2,scale=480:-2,drawtext=text='%{pts\\:hms}':x=8:y=8:fontsize=28:fontcolor=yellow:box=1:boxcolor=black,tile=6x6",
+                    "-vf", f"fps=1/{step},scale=480:-2,drawtext=text='%{{pts\\:hms}}':x=8:y=8:fontsize=28:fontcolor=yellow:box=1:boxcolor=black,tile=6x6",
                     "-frames:v", "1", str(out_png)], check=False)
     if not out_png.exists():  # drawtext(글꼴)가 없는 ffmpeg면 시간 표시 없이
         subprocess.run([ffmpeg(), "-y", "-hide_banner", "-loglevel", "error", "-i", str(recording),
-                        "-vf", "fps=1/2,scale=480:-2,tile=6x6", "-frames:v", "1", str(out_png)], check=False)
+                        "-vf", f"fps=1/{step},scale=480:-2,tile=6x6", "-frames:v", "1", str(out_png)], check=False)
     return out_png
 
 
