@@ -137,7 +137,7 @@ def body_from_meta(meta):
         "status": {
             # 안전장치: 이 스크립트는 공개(public)로 올리지 않는다.
             "privacyStatus": "unlisted" if meta.get("privacy") == "unlisted" else "private",
-            "selfDeclaredMadeForKids": False,
+            "selfDeclaredMadeForKids": bool(meta.get("made_for_kids", False)),
             "containsSyntheticMedia": bool(meta.get("synthetic_media", False)),
         },
     }

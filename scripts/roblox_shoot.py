@@ -1,0 +1,322 @@
+#!/usr/bin/env python3
+"""Roblox 쇼츠 자동 촬영: 변형 만들기 → OBS 녹화 시작 → (에이전트가 Studio에 장면 넣고 Play) → 녹화 정지 → 자동 편집.
+
+  python scripts/roblox_shoot.py plan                 # 오늘 변형(파라미터)과 장면 스크립트만 만든다
+  python scripts/roblox_shoot.py shoot                # 사용자 PC에서: 실제 촬영 + 편집
+  python scripts/roblox_shoot.py post <녹화.mp4> [--id ID]   # 이미 녹화한 파일만 편집 (시험용)
+  python scripts/roblox_shoot.py check                # OBS·Studio MCP·ffmpeg 준비 상태 확인
+
+준비(사용자 PC, Windows):
+  - Roblox Studio 실행, 촬영용 장소(Baseplate) 열어 두기, Assistant 설정 > MCP Servers 에서 Claude Code 연결
+  - OBS Studio: 도구 > WebSocket 서버 설정 켜기. 비밀번호는 환경변수 OBS_WS_PASSWORD 로 (채팅에 붙여 넣지 않는다)
+    소스는 "창 캡처: Roblox Studio" 하나, Alt+드래그로 게임 화면(뷰포트)만 남게 자르기
+  - pip install obsws-python
+결과: outputs/shorts/videos/roblox-<id>.mp4 + .json (youtube_upload.py upload roblox-<id> 로 비공개 업로드)
+"""
+import datetime as dt
+import json
+import os
+import random
+import re
+import shutil
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "scripts"))
+CFG = json.loads((ROOT / "config/shorts.json").read_text(encoding="utf-8"))
+RCFG = CFG.get("roblox", {})
+SCENES = ROOT / "scripts/roblox/scenes"
+BUILD = ROOT / "outputs/shorts/build"
+VIDS = ROOT / "outputs/shorts/videos"
+LEDGER = ROOT / "outputs/shorts/usage.jsonl"
+LOGBOOK = ROOT / "outputs/shorts/roblox_shots.jsonl"
+
+PALETTES = [
+    [(37, 125, 224), (244, 114, 48), (0, 184, 148)],
+    [(255, 209, 102), (239, 71, 111), (6, 214, 160), (17, 138, 178)],
+    [(230, 57, 70), (241, 250, 238), (69, 123, 157)],
+    [(155, 93, 229), (241, 91, 181), (254, 228, 64), (0, 187, 249)],
+]
+TITLES = [
+    "Can {n} blocks survive {b}?",
+    "{n} blocks vs {b}. How many are left?",
+    "I built a {shape} of {n} blocks. Then {b}.",
+    "Will this {shape} stand? {n} blocks, {b}",
+]
+
+
+def blasts_text(k):
+    return "one blast" if k == 1 else f"{k} blasts"
+
+
+def make_variant(seed):
+    """하루치 변형. 모양·크기·폭발 수·카메라·색이 매번 달라진다(반복 콘텐츠 방지)."""
+    r = random.Random(seed)
+    shape = r.choice(["tower", "tower", "pyramid", "wall"])
+    width = r.randint(4, 8) if shape != "wall" else r.randint(10, 16)
+    depth = r.randint(4, 8) if shape == "tower" else (width if shape == "pyramid" else 1)
+    layers = r.randint(10, 18) if shape != "wall" else r.randint(8, 12)
+    blasts = r.choice([1, 1, 2, 3])
+    v = {
+        "seed": seed, "shape": shape, "width": width, "depth": depth, "layers": layers,
+        "blasts": blasts, "radius": r.choice([10, 14, 18, 24]), "pressure": r.choice([300000, 600000, 1000000]),
+        "introSeconds": 3, "watchSeconds": r.choice([5, 6, 7]), "resultSeconds": 3,
+        "palette": r.choice(PALETTES),
+        "camera": {"distance": r.choice([60, 70, 85]), "heightFactor": r.choice([0.4, 0.75, 1.1]),
+                   "orbitDegPerSec": r.choice([-12, -8, 8, 12]), "fov": r.choice([40, 50, 60]), "startAngle": r.randint(0, 359)},
+    }
+    v["count"] = count_bricks(v)
+    v["title"] = r.choice(TITLES).format(n=v["count"], b=blasts_text(blasts), shape=shape)
+    return v
+
+
+def count_bricks(v):
+    n = 0
+    for layer in range(v["layers"]):
+        if v["shape"] == "pyramid":
+            s = layer // 2
+            n += max(1, v["width"] - s) * max(1, v["depth"] - s)
+        else:
+            n += v["width"] * v["depth"]
+    return n
+
+
+def lua_value(x):
+    if isinstance(x, bool):
+        return "true" if x else "false"
+    if isinstance(x, (int, float)):
+        return repr(x)
+    if isinstance(x, str):
+        return json.dumps(x)  # JSON 문자열은 Luau 문자열로도 유효(ASCII)
+    raise TypeError(x)
+
+
+def render_sources(v, out_dir):
+    """장면 템플릿의 --@PARAMS / --@CAMERA 표를 실제 값으로 바꿔 out_dir에 쓴다."""
+    params = {k: v[k] for k in ("seed", "shape", "width", "depth", "layers", "blasts", "radius", "pressure",
+                                "introSeconds", "watchSeconds", "resultSeconds", "title")}
+    body = ", ".join(f"{k} = {lua_value(val)}" for k, val in params.items())
+    pal = ", ".join(f"Color3.fromRGB({a}, {b}, {c})" for a, b, c in v["palette"])
+    ptable = "{\n\t" + body + ",\n\tbrick = Vector3.new(4, 2, 4),\n\tpalette = { " + pal + " },\n}"
+    ctable = "{\n\t" + ", ".join(f"{k} = {lua_value(val)}" for k, val in v["camera"].items()) + ",\n}"
+
+    def sub(src, marker, table):
+        pat = re.compile(r"\{--@" + marker + r"\n.*?\n\}", re.S)
+        if not pat.search(src):
+            raise ValueError(f"템플릿에 --@{marker} 표가 없음")
+        return pat.sub(lambda m: table, src, count=1)
+
+    out_dir.mkdir(parents=True, exist_ok=True)
+    server = sub((SCENES / "tower_blast.server.luau").read_text(encoding="utf-8"), "PARAMS", ptable)
+    client = sub((SCENES / "tower_blast.client.luau").read_text(encoding="utf-8"), "CAMERA", ctable)
+    (out_dir / "scene.server.luau").write_text(server, encoding="utf-8")
+    (out_dir / "scene.client.luau").write_text(client, encoding="utf-8")
+    return out_dir / "scene.server.luau", out_dir / "scene.client.luau"
+
+
+def scene_seconds(v):
+    return 1.5 + v["introSeconds"] + v["blasts"] * 0.35 + v["watchSeconds"] + v["resultSeconds"]
+
+
+# ---------- 편집 ----------
+def ffmpeg():
+    from shorts_build import ffmpeg_exe
+    return ffmpeg_exe()
+
+
+def black_segments(video):
+    """화면 가운데 영역 기준 검은 구간 [(start, end)]. 뷰포트 바깥 Studio 화면이 섞여도 되게 가운데만 본다."""
+    p = subprocess.run([ffmpeg(), "-hide_banner", "-i", str(video), "-an",
+                        "-vf", "crop=iw*0.3:ih*0.3:iw*0.35:ih*0.35,blackdetect=d=0.25:pic_th=0.95:pix_th=0.08",
+                        "-f", "null", "-"], capture_output=True, text=True)
+    return [(float(a), float(b)) for a, b in re.findall(r"black_start:([\d.]+) black_end:([\d.]+)", p.stderr)]
+
+
+def has_audio(video):
+    p = subprocess.run([ffmpeg(), "-hide_banner", "-i", str(video)], capture_output=True, text=True)
+    return "Audio:" in p.stderr
+
+
+def cut_points(segs, total=None):
+    """첫 검은 구간의 끝 = 시작, 그다음 검은 구간의 시작 = 끝."""
+    if not segs:
+        raise RuntimeError("검은 시작 화면을 찾지 못했습니다. OBS가 게임 화면을 찍고 있는지 확인하세요.")
+    start = segs[0][1]
+    after = [s for s in segs[1:] if s[0] > start + 3]
+    end = after[0][0] if after else total
+    if end is None or end - start < 4:
+        raise RuntimeError(f"장면 길이가 이상합니다 (시작 {start:.1f}s, 끝 {end}).")
+    return start, end
+
+
+def hook_voice(text, wav):
+    """제목을 Kokoro로 읽는다. 모델이 없으면 None (게임 소리만 쓴다)."""
+    try:
+        from shorts_build import Tts, write_wav
+        write_wav(wav, Tts("kokoro").say(text))
+        return wav
+    except SystemExit:
+        return None
+
+
+def post(recording, shot_id, variant):
+    recording = Path(recording)
+    work = BUILD / f"roblox-{shot_id}"
+    work.mkdir(parents=True, exist_ok=True)
+    start, end = cut_points(black_segments(recording))
+    crop = RCFG.get("viewport_crop")  # [x, y, w, h] 녹화 안의 게임 화면 위치 (OBS에서 이미 잘랐으면 null)
+    pre = f"crop={crop[2]}:{crop[3]}:{crop[0]}:{crop[1]}," if crop else ""
+    vf = pre + "crop=trunc(ih*9/16/2)*2:ih:(iw-trunc(ih*9/16/2)*2)/2:0,scale=1080:1920,fps=30,format=yuv420p"
+    voice = hook_voice(variant["title"], work / "hook.wav")
+    out = VIDS / f"roblox-{shot_id}.mp4"
+    VIDS.mkdir(parents=True, exist_ok=True)
+    cmd = [ffmpeg(), "-y", "-hide_banner", "-loglevel", "error", "-ss", f"{start:.3f}", "-to", f"{end:.3f}", "-i", str(recording)]
+    game_audio = has_audio(recording)
+    if voice:
+        cmd += ["-i", str(voice)]
+    if game_audio and voice:
+        af = "[0:a]volume=0.8[g];[1:a]adelay=300|300,volume=1.6[v];[g][v]amix=inputs=2:duration=first:normalize=0[a]"
+        cmd += ["-filter_complex", f"[0:v]{vf}[vv];{af}", "-map", "[vv]", "-map", "[a]"]
+    elif voice:
+        cmd += ["-filter_complex", f"[0:v]{vf}[vv];[1:a]adelay=300|300,apad[a]", "-map", "[vv]", "-map", "[a]", "-shortest"]
+    elif game_audio:
+        cmd += ["-vf", vf]
+    else:
+        cmd += ["-f", "lavfi", "-i", "anullsrc=r=48000:cl=stereo", "-vf", vf, "-map", "0:v", "-map", "1:a", "-shortest"]
+    cmd += ["-c:v", "libx264", "-preset", "medium", "-crf", "20", "-c:a", "aac", "-b:a", "160k", "-ar", "48000",
+            "-movflags", "+faststart", str(out)]
+    subprocess.run(cmd, check=True)
+
+    desc = "\n\n".join([
+        f"{variant['count']} blocks, {blasts_text(variant['blasts'])}, real physics. "
+        f"Built and filmed in my own Roblox Studio place.",
+        "The scene is generated by a script (AI-assisted) and every run plays out differently. Title voice is an AI voice (Kokoro TTS).",
+        "#Shorts #physics #blocks",
+    ])
+    meta = {
+        "slug": f"roblox-{shot_id}", "video": out.relative_to(ROOT).as_posix(),
+        "title": (variant["title"] + " #Shorts")[:100], "description": desc,
+        "tags": ["physics", "blocks", "explosion", "simulation", "satisfying"],
+        "category_id": str(RCFG.get("category_id", "20")), "privacy": "private",
+        "synthetic_media": False, "made_for_kids": bool(RCFG.get("made_for_kids", False)),
+        "language": "en", "seconds": round(end - start, 1), "variant": variant,
+    }
+    (VIDS / f"roblox-{shot_id}.json").write_text(json.dumps(meta, ensure_ascii=False, indent=1), encoding="utf-8")
+    print(f"✓ {meta['video']} ({meta['seconds']}초, 자른 구간 {start:.1f}~{end:.1f}s)")
+    return meta
+
+
+# ---------- 촬영 (사용자 PC) ----------
+def mcp_server_name():
+    if RCFG.get("mcp_server"):
+        return RCFG["mcp_server"]
+    p = subprocess.run(["claude", "mcp", "list"], capture_output=True, text=True)
+    for line in p.stdout.splitlines():
+        m = re.match(r"\s*([^:\s]+):", line)
+        if m and "roblox" in line.lower():
+            return m.group(1)
+    sys.exit("Claude Code에 Roblox Studio MCP 서버가 없습니다. Studio > Assistant 설정 > MCP Servers 에서 Claude Code를 연결하세요.")
+
+
+def obs_client():
+    try:
+        import obsws_python as obs
+    except ImportError:
+        sys.exit("pip install obsws-python 를 먼저 하세요.")
+    pw = os.environ.get(RCFG.get("obs_password_env", "OBS_WS_PASSWORD"), "")
+    return obs.ReqClient(host=RCFG.get("obs_host", "localhost"), port=int(RCFG.get("obs_port", 4455)), password=pw, timeout=5)
+
+
+def run_director(server, client):
+    name = mcp_server_name()
+    prompt = (f"서버 스크립트 {server.relative_to(ROOT).as_posix()} 와 클라이언트 스크립트 "
+              f"{client.relative_to(ROOT).as_posix()} 를 Studio에 넣고 Play 모드로 플레이테스트를 시작해.")
+    p = subprocess.run(["claude", "-p", prompt, "--agent", "roblox-director", "--output-format", "json",
+                        "--max-budget-usd", str(RCFG.get("agent_cap_usd", 1.0)), "--permission-mode", "acceptEdits",
+                        "--allowedTools", f"Read mcp__{name}__*"], capture_output=True, text=True, cwd=ROOT)
+    try:
+        r = json.loads(p.stdout)
+    except json.JSONDecodeError:
+        sys.exit(f"에이전트 실행 실패: {p.stderr[-500:]}")
+    with open(LEDGER, "a", encoding="utf-8") as f:
+        f.write(json.dumps({"agent": "roblox-director", "total_cost_usd": r.get("total_cost_usd"),
+                            "ts": dt.datetime.now().isoformat(timespec="seconds"), "session_id": r.get("session_id")}) + "\n")
+    res = (r.get("result") or "").strip()
+    print(f"[감독] {res[-200:]}  (비용 ${r.get('total_cost_usd', 0):.3f})")
+    if "STARTED" not in res:
+        sys.exit("Studio 플레이테스트를 시작하지 못했습니다.")
+
+
+def shoot(seed=None):
+    seed = seed or int(dt.datetime.now().strftime("%Y%m%d%H"))
+    shot_id = dt.datetime.now().strftime("%Y%m%d-%H%M")
+    v = make_variant(seed)
+    server, client = render_sources(v, BUILD / f"roblox-{shot_id}")
+    o = obs_client()
+    o.start_record()
+    print("● OBS 녹화 시작")
+    try:
+        run_director(server, client)
+        time.sleep(scene_seconds(v) + 6)  # 에이전트 응답 지연 + 여유
+    finally:
+        res = o.stop_record()
+        print("■ OBS 녹화 정지")
+    recording = getattr(res, "output_path", None)
+    if not recording:
+        sys.exit("녹화 파일 경로를 받지 못했습니다(OBS 30 이상 필요).")
+    meta = post(recording, shot_id, v)
+    with open(LOGBOOK, "a", encoding="utf-8") as f:
+        f.write(json.dumps({"ts": dt.datetime.now().isoformat(timespec="seconds"), "id": shot_id, "seed": seed,
+                            "title": v["title"], "seconds": meta["seconds"]}, ensure_ascii=False) + "\n")
+    print(f"RESULT=video roblox-{shot_id}")
+    return meta
+
+
+def check():
+    ok = True
+    try:
+        print("ffmpeg:", ffmpeg())
+    except SystemExit as e:
+        ok = False; print("ffmpeg: 없음 -", e)
+    print("claude:", shutil.which("claude") or "없음")
+    if shutil.which("claude"):
+        p = subprocess.run(["claude", "mcp", "list"], capture_output=True, text=True)
+        rob = [line for line in p.stdout.splitlines() if "roblox" in line.lower()]
+        print("Roblox Studio MCP:", rob[0].strip() if rob else "연결 안 됨")
+        ok &= bool(rob)
+    try:
+        v = obs_client().get_version()
+        print("OBS:", v.obs_version, "/ WebSocket", v.obs_web_socket_version)
+    except BaseException as e:  # noqa: BLE001
+        ok = False; print("OBS 연결 실패:", e)
+    print("준비 완료" if ok else "준비 안 됨: 위 항목을 확인하세요")
+    return ok
+
+
+def main(argv):
+    if not argv:
+        print(__doc__); return 2
+    cmd = argv[0]
+    if cmd == "plan":
+        seed = int(argv[1]) if len(argv) > 1 else int(dt.date.today().strftime("%Y%m%d"))
+        v = make_variant(seed)
+        s, c = render_sources(v, BUILD / f"roblox-plan-{seed}")
+        print(json.dumps(v, ensure_ascii=False, indent=1)); print(f"장면 스크립트: {s.parent}")
+    elif cmd == "shoot":
+        shoot()
+    elif cmd == "post" and len(argv) >= 2:
+        shot_id = argv[argv.index("--id") + 1] if "--id" in argv else dt.datetime.now().strftime("%Y%m%d-%H%M")
+        seed = int(argv[argv.index("--seed") + 1]) if "--seed" in argv else 1
+        post(argv[1], shot_id, make_variant(seed))
+    elif cmd == "check":
+        return 0 if check() else 1
+    else:
+        print(__doc__); return 2
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

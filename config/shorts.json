@@ -8,5 +8,15 @@
   "velog_user": "",
   "privacy": "private",
   "category_id": "28",
-  "language": "en"
+  "language": "en",
+  "roblox": {
+    "obs_host": "localhost",
+    "obs_port": 4455,
+    "obs_password_env": "OBS_WS_PASSWORD",
+    "mcp_server": "",
+    "made_for_kids": false,
+    "viewport_crop": null,
+    "agent_cap_usd": 1.0,
+    "category_id": "20"
+  }
 }

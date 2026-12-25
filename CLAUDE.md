@@ -20,6 +20,7 @@ Claude Code에서 이 폴더를 열면 아래 서브에이전트와 스킬이 �
 | `velog-writer` | 대기열 1순위로 GEO(AI 검색 노출) 형식 velog 글 작성, 게이트 통과까지 | `outputs/velog/posts/` |
 | `velog-writer-lite` | velog-writer의 Sonnet 저비용판. 월 예산이 빠듯할 때 자동 선택 | `outputs/velog/posts/` |
 | `shorts-writer` | velog 글 하나를 해외(영어권) 시청자용 YouTube Shorts 대본 JSON으로 변환 | `outputs/shorts/scripts/` |
+| `roblox-director` | 사용자 PC의 Roblox Studio(공식 MCP)에 촬영용 장면 스크립트를 넣고 Play 시작. `scripts/roblox_shoot.py`가 부른다 | Studio 안 (영상: `outputs/shorts/videos/roblox-*`) |
 
 ## 공통 규칙
 - 사실·수치·인용에는 출처(URL 또는 `knowledge/` 파일 경로)를 단다. 출처 없는 수치는 `[확인 필요]`로 표시한다.
@@ -29,4 +30,5 @@ Claude Code에서 이 폴더를 열면 아래 서브에이전트와 스킬이 �
 - 네이버 블로그는 임시저장까지만 한다. 발행은 사람이 한다.
 - velog는 사용자가 정한 예외다: `scripts/daily_velog.sh`가 하루 1회, `velog_budget.py`가 월 예산 안에서 쓸지·어떤 모델로 쓸지 정하고, `velog_gate.py`를 통과한 글만 발행한다. 에이전트가 직접 업로드하지 않는다.
 - YouTube 쇼츠는 `scripts/daily_shorts.sh`가 만든다(예산·간격: `config/shorts.json`, `shorts_plan.py`). 업로드는 항상 비공개이고 공개 전환은 사람이 YouTube Studio에서 한다. 에이전트는 대본만 쓰고 영상 제작·업로드 명령을 실행하지 않는다.
+- Roblox 쇼츠는 사용자가 만든 촬영용 장소 안에서만 찍는다. 남의 게임에 봇·자동 조작을 쓰지 않고, 에이전트는 Studio에서 게임 공개(Publish)를 하지 않는다.
 - 존재하지 않는 논문·통계·고객 사례를 만들어내지 않는다. 모르면 모른다고 쓴다.

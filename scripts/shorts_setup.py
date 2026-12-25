@@ -3,7 +3,7 @@
 
   python scripts/shorts_setup.py
 
-- pip: kokoro-onnx(음성 합성, MIT), imageio-ffmpeg(ffmpeg 실행 파일 포함)
+- pip: kokoro-onnx(음성 합성, MIT), imageio-ffmpeg(ffmpeg 실행 파일 포함), obsws-python(OBS 녹화 제어, Roblox 쇼츠용)
 - Kokoro 모델 파일(약 120MB)을 ~/.ai-consultant-agents/kokoro/ 에 받는다 (GitHub 릴리스)
 - 짧은 문장을 합성해 동작을 확인한다
 """
@@ -20,7 +20,7 @@ FILES = ["kokoro-v1.0.int8.onnx", "voices-v1.0.bin"]
 
 def main():
     print("1) 파이썬 패키지 설치")
-    subprocess.run([sys.executable, "-m", "pip", "install", "-q", "kokoro-onnx", "imageio-ffmpeg"], check=True)
+    subprocess.run([sys.executable, "-m", "pip", "install", "-q", "kokoro-onnx", "imageio-ffmpeg", "obsws-python"], check=True)
     print(f"2) 모델 파일 → {DIR}")
     DIR.mkdir(parents=True, exist_ok=True)
     for f in FILES:

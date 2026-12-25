@@ -136,3 +136,29 @@ def test_upload_is_private_and_resumable(tmp_path, monkeypatch):
     assert seen["meta"]["status"]["containsSyntheticMedia"] is False
     assert seen["bytes"] == 1234
     assert "vid123" in (tmp_path / "uploads.jsonl").read_text()
+
+
+import roblox_shoot  # noqa: E402
+
+
+def test_roblox_variants_differ_and_count():
+    a, b = roblox_shoot.make_variant(1), roblox_shoot.make_variant(2)
+    assert a != b
+    assert a["count"] == roblox_shoot.count_bricks(a) > 0
+    assert str(a["count"]) in a["title"]
+
+
+def test_roblox_render_sources_replaces_tables(tmp_path):
+    v = roblox_shoot.make_variant(7)
+    s, c = roblox_shoot.render_sources(v, tmp_path)
+    src, cli = s.read_text(), c.read_text()
+    assert "--@PARAMS" not in src and f"seed = 7" in src and v["title"] in src
+    assert "--@CAMERA" not in cli and f"fov = {v['camera']['fov']}" in cli
+
+
+def test_roblox_cut_points():
+    assert roblox_shoot.cut_points([(2.0, 3.5), (14.5, 15.5)]) == (3.5, 14.5)
+    assert roblox_shoot.cut_points([(0.0, 1.0), (1.5, 1.9), (12.0, 13.0)]) == (1.0, 12.0)  # 시작 직후 짧은 검은 화면 무시
+    import pytest
+    with pytest.raises(RuntimeError):
+        roblox_shoot.cut_points([])
