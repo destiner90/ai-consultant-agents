@@ -152,6 +152,43 @@ def cut_points(segs, total=None):
     return start, end
 
 
+def dark_box(gray, w, h, th=16, frac=0.9):
+    """검은 화면 한 장(회색조 바이트)에서 거의 검은 영역의 사각형 (x, y, 폭, 높이). 없으면 None."""
+    rows = [y for y in range(h) if sum(1 for v in gray[y * w:(y + 1) * w] if v < th) >= frac * w * 0.3]
+    if not rows:
+        return None
+    y0, y1 = rows[0], rows[-1]
+    band = y1 - y0 + 1
+    cols = [x for x in range(w) if sum(1 for y in range(y0, y1 + 1) if gray[y * w + x] < th) >= frac * band]
+    if not cols:
+        return None
+    x0, x1 = cols[0], cols[-1]
+    return x0, y0, x1 - x0 + 1, band
+
+
+def detect_viewport(video, t):
+    """녹화의 검은 시작 화면(t초)에서 게임 화면 위치를 찾는다. OBS에서 직접 자르지 않아도 된다."""
+    p = subprocess.run([ffmpeg(), "-hide_banner", "-loglevel", "error", "-i", str(video)], capture_output=True, text=True)
+    m = re.search(r"Video:.*?(\d{3,5})x(\d{3,5})", p.stderr)
+    W, H = (int(m.group(1)), int(m.group(2))) if m else (1920, 1080)
+    sw, sh = 320, 180
+    raw = subprocess.run([ffmpeg(), "-hide_banner", "-loglevel", "error", "-ss", f"{t:.2f}", "-i", str(video),
+                          "-frames:v", "1", "-vf", f"scale={sw}:{sh},format=gray", "-f", "rawvideo", "-"],
+                         capture_output=True).stdout
+    if len(raw) < sw * sh:
+        return None
+    box = dark_box(raw, sw, sh)
+    if not box:
+        return None
+    x, y, w, h = box
+    if w * h > 0.97 * sw * sh:  # 화면 전체가 게임 화면이면 자를 필요 없음
+        return None
+    sx, sy = W / sw, H / sh
+    # 가장자리 흐림을 피해 안쪽으로 1칸씩 줄이고 짝수로 맞춘다
+    c = [int((x + 1) * sx), int((y + 1) * sy), int((w - 2) * sx), int((h - 2) * sy)]
+    return [v - v % 2 for v in c]
+
+
 def hook_voice(text, wav):
     """제목을 Kokoro로 읽는다. 모델이 없으면 None (게임 소리만 쓴다)."""
     try:
@@ -166,8 +203,13 @@ def post(recording, shot_id, variant):
     recording = Path(recording)
     work = BUILD / f"roblox-{shot_id}"
     work.mkdir(parents=True, exist_ok=True)
-    start, end = cut_points(black_segments(recording))
-    crop = RCFG.get("viewport_crop")  # [x, y, w, h] 녹화 안의 게임 화면 위치 (OBS에서 이미 잘랐으면 null)
+    segs = black_segments(recording)
+    start, end = cut_points(segs)
+    crop = RCFG.get("viewport_crop")  # [x, y, w, h] 직접 정할 때만. null이면 검은 시작 화면으로 자동 감지
+    if not crop:
+        crop = detect_viewport(recording, (segs[0][0] + segs[0][1]) / 2)
+        if crop:
+            print(f"게임 화면 자동 감지: x={crop[0]} y={crop[1]} {crop[2]}x{crop[3]}")
     pre = f"crop={crop[2]}:{crop[3]}:{crop[0]}:{crop[1]}," if crop else ""
     vf = pre + "crop=trunc(ih*9/16/2)*2:ih:(iw-trunc(ih*9/16/2)*2)/2:0,scale=1080:1920,fps=30,format=yuv420p"
     voice = hook_voice(variant["title"], work / "hook.wav")

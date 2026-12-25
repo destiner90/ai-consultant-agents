@@ -11,7 +11,17 @@
 5. 녹화를 끄고, 검은 화면을 기준으로 앞뒤를 잘라 세로 1080×1920으로 만든다. 제목은 AI 음성으로 읽어 게임 소리와 섞는다.
 6. `outputs/shorts/videos/roblox-<날짜-시각>.mp4`와 `.json`(제목·설명·태그)이 생긴다.
 
-## 처음 한 번 준비 (약 30분)
+## 처음 한 번 준비: 자동 설치 (추천, 약 10분)
+```bat
+cd /d %USERPROFILE%\ai-consultant-agents
+git pull --no-rebase --no-edit
+powershell -ExecutionPolicy Bypass -File scripts\roblox_setup.ps1
+```
+스크립트가 OBS·Studio 설치, OBS WebSocket·비밀번호, 촬영용 장소, OBS 장면·창 캡처를 자동으로 한다.
+중간에 두 번 멈추면 직접 한다: ① Studio에서 Roblox 로그인 ② Assistant → MCP Servers → Claude Code 연결.
+OBS에서 게임 화면을 손으로 자를 필요는 없다: 촬영 후 검은 시작 화면으로 게임 화면 위치를 자동으로 찾는다.
+
+## 처음 한 번 준비: 직접 할 때 (약 30분)
 
 ### 1) 코드 받기·도구 설치 (cmd)
 ```bat

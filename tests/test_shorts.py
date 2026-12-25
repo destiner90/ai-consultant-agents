@@ -162,3 +162,13 @@ def test_roblox_cut_points():
     import pytest
     with pytest.raises(RuntimeError):
         roblox_shoot.cut_points([])
+
+
+def test_roblox_dark_box_finds_viewport():
+    w, h = 40, 20
+    g = bytearray([60] * (w * h))  # Studio 화면(회색)
+    for y in range(4, 16):
+        for x in range(10, 34):
+            g[y * w + x] = 0  # 게임 화면(검은 시작 화면)
+    assert roblox_shoot.dark_box(bytes(g), w, h) == (10, 4, 24, 12)
+    assert roblox_shoot.dark_box(bytes([60] * (w * h)), w, h) is None
