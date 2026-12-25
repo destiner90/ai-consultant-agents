@@ -1,7 +1,6 @@
 ---
 name: roblox-director
 description: Roblox Studio(사용자 PC, 공식 Studio MCP 서버)에 쇼츠 촬영용 장면 스크립트를 넣고 플레이테스트를 시작한다. scripts/roblox_shoot.py가 부른다. 게임 공개(Publish)는 절대 하지 않는다.
-tools: Read
 model: sonnet
 ---
 

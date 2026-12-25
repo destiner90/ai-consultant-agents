@@ -337,7 +337,8 @@ def run_director(server, client):
               f"{client.relative_to(ROOT).as_posix()} 를 Studio에 넣고 Play 모드로 플레이테스트를 시작해.")
     p = subprocess.run([claude_exe(), "-p", prompt, "--agent", "roblox-director", "--output-format", "json",
                         "--max-budget-usd", str(RCFG.get("agent_cap_usd", 1.0)), "--permission-mode", "acceptEdits",
-                        "--allowedTools", f"Read mcp__{name}__*"], capture_output=True, text=True, encoding="utf-8", errors="replace", cwd=ROOT)
+                        "--allowedTools", f"Read mcp__{name}__*",
+                        "--disallowedTools", "Bash Write Edit NotebookEdit WebFetch WebSearch Agent"], capture_output=True, text=True, encoding="utf-8", errors="replace", cwd=ROOT)
     try:
         r = json.loads(p.stdout)
     except json.JSONDecodeError:
@@ -358,14 +359,28 @@ def shoot(seed=None):
     v = make_variant(seed, scene, next_episode(scene))
     server, client = render_sources(v, BUILD / f"roblox-{shot_id}")
     o = obs_client()
-    o.start_record()
+    if not o.get_record_status().output_active:
+        o.start_record()
+    for _ in range(20):  # 녹화가 실제로 시작됐는지 최대 5초 확인
+        if o.get_record_status().output_active:
+            break
+        time.sleep(0.25)
+    else:
+        sys.exit("OBS 녹화가 시작되지 않았습니다. OBS 창에서 '녹화 시작'을 직접 눌러 보고, 뜨는 오류 메시지를 캡처해 주세요.")
     print("● OBS 녹화 시작")
+    res = None
     try:
         run_director(server, client)
         time.sleep(scene_seconds(v) + 6)  # 에이전트 응답 지연 + 여유
     finally:
-        res = o.stop_record()
-        print("■ OBS 녹화 정지")
+        try:
+            if o.get_record_status().output_active:
+                res = o.stop_record()
+                print("■ OBS 녹화 정지")
+            else:
+                print("! OBS 녹화가 중간에 멈춰 있었습니다 (OBS 창의 오류 메시지를 확인하세요)")
+        except Exception as e:  # noqa: BLE001
+            print(f"! OBS 녹화 정지 실패: {e}")
     recording = getattr(res, "output_path", None)
     if not recording:
         sys.exit("녹화 파일 경로를 받지 못했습니다(OBS 30 이상 필요).")
