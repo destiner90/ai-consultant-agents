@@ -616,8 +616,9 @@ def obs_client():
 def run_director(server, client, snippet, version):
     name = mcp_server_name()
     rel = lambda p: Path(p).resolve().relative_to(ROOT).as_posix()  # noqa: E731
-    prompt = (f"회차 값 스니펫: {rel(snippet)}\n서버 스크립트: {rel(server)}\n클라이언트 스크립트: {rel(client)}\n"
-              f"기대 버전: {version}\n순서대로 진행하고 Play 모드로 플레이테스트를 시작해.")
+    # Windows에서 claude는 claude.CMD(배치 파일)라 인자 속 줄바꿈이 명령을 끊는다 → 한 줄로 보낸다
+    prompt = (f"회차 값 스니펫: {rel(snippet)} / 서버 스크립트: {rel(server)} / 클라이언트 스크립트: {rel(client)} / "
+              f"기대 버전: {version} / 순서대로 진행하고 Play 모드로 플레이테스트를 시작해.")
     p = subprocess.run([claude_exe(), "-p", prompt, "--agent", "roblox-director", "--output-format", "json",
                         "--max-budget-usd", str(RCFG.get("agent_cap_usd", 1.0)), "--permission-mode", "acceptEdits",
                         "--allowedTools", f"Read mcp__{name}__*",
@@ -625,7 +626,7 @@ def run_director(server, client, snippet, version):
     try:
         r = json.loads(p.stdout)
     except json.JSONDecodeError:
-        sys.exit(f"에이전트 실행 실패: {p.stderr[-500:]}")
+        sys.exit(f"에이전트 실행 실패 (종료 코드 {p.returncode}):\n{(p.stderr or '')[-800:]}\n{(p.stdout or '')[-800:]}")
     with open(LEDGER, "a", encoding="utf-8") as f:
         f.write(json.dumps({"agent": "roblox-director", "total_cost_usd": r.get("total_cost_usd"),
                             "ts": dt.datetime.now().isoformat(timespec="seconds"), "session_id": r.get("session_id")}) + "\n")
