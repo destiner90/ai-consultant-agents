@@ -11,3 +11,4 @@ node_modules/
 thumbnails/
 outputs/shorts/build/
 outputs/shorts/videos/*.mp4
+outputs/shorts/sfx/

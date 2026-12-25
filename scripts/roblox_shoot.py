@@ -264,6 +264,28 @@ def install_sources(v, out_dir):
     return server, client, snip, version
 
 
+WEAPON_DELAY = {"meteor": 1.1, "rocket": 1.0, "wrecking": 1.0, "tnt": 1.05, "bowling": 1.4}  # 발사→명중 초
+
+
+def landmark_sfx(v):
+    """장면 타이밍에 맞춘 효과음 목록. (다시보기 전 시각 기준 [(초, 이름, 볼륨)], 편집 후 시각 기준 [...])"""
+    tl = landmark_timeline(v)
+    d = WEAPON_DELAY.get(v["weapon"], 1.1)
+    c0 = v["introSeconds"] + v["weaponSeconds"]
+    w1 = c0 + v["countdownSeconds"]
+    w2 = w1 + v["waveSeconds"][0]
+    fin = tl["final"]
+    pre = [(0.0, "whoosh", 0.6), (v["introSeconds"], "whoosh", 0.5), (v["introSeconds"] + 0.1, "impact", 0.35)]
+    pre += [(c0 + i * v["countdownSeconds"] / 3, "beep", 0.9) for i in range(3)] + [(w1, "beep_go", 0.9)]
+    pre += [(w1 + h * 0.5 + d, "impact", 0.8) for h in range(2)]
+    pre += [(w2 + h * 0.5 + d, "impact", 0.9) for h in range(3)]
+    pre += [(max(0, fin + d - 2.2), "riser", 0.8), (fin + d, "boom", 1.0), (fin + 0.6 + d, "boom", 0.7)]
+    pre += [(tl["insert"] - v["resultSeconds"], "stinger", 1.8)]
+    replay_len = (tl["replay"][1] - tl["replay"][0]) * 2
+    post = [(tl["insert"] - 0.15, "whoosh", 0.8), (tl["insert"], "slowmo", 0.9), (tl["insert"] + replay_len, "pop", 0.8)]
+    return pre, post
+
+
 def scene_seconds(v):
     if v["scene"] == "landmark_wreck":
         return 1.5 + landmark_timeline(v)["end"]
@@ -406,7 +428,7 @@ def probe_seconds(video):
     return round(int(m.group(1)) * 3600 + int(m.group(2)) * 60 + float(m.group(3)), 1) if m else None
 
 
-def render_edit(recording, start, end, vf, voice, out, tl=None):
+def render_edit(recording, start, end, vf, voice, out, tl=None, sfx=None):
     """잘라 내기 + 세로 화면 + (있으면) 슬로모션 다시보기 + 제목 음성 + 배경음악 + 음량 맞추기."""
     inputs = ["-ss", f"{start:.3f}", "-to", f"{end:.3f}", "-i", str(recording)]
     n = 1
@@ -417,7 +439,29 @@ def render_edit(recording, start, end, vf, voice, out, tl=None):
         inputs += ["-f", "lavfi", "-t", f"{end - start:.3f}", "-i", "anullsrc=r=48000:cl=stereo"]
         ga = f"[{n}:a]anull[ga0]"
         n += 1
+    ga = ga.replace("[ga0]", "[gaw]")
     chains = [f"[0:v]{vf}[v0]", ga]
+    pre, post = sfx or ([], [])
+    kit = {}
+    if pre or post:
+        from sfx_kit import ensure_kit
+        kit = ensure_kit()
+
+    def add_sfx(events, src, dst):
+        nonlocal n
+        if not events:
+            chains.append(f"[{src}]anull[{dst}]")
+            return
+        labs = []
+        for i, (at, name, gain) in enumerate(events):
+            inputs.extend(["-i", str(kit[name])])
+            ms = int(max(0, at) * 1000)
+            chains.append(f"[{n}:a]aresample=48000,aformat=channel_layouts=stereo,volume={gain},adelay={ms}|{ms}[{dst}{i}]")
+            labs.append(f"[{dst}{i}]")
+            n += 1
+        chains.append(f"[{src}]{''.join(labs)}amix=inputs={len(labs) + 1}:duration=first:normalize=0[{dst}]")
+
+    add_sfx(pre, "gaw", "ga0")
     length = end - start
     if tl and tl["insert"] < length - 0.5 and tl["replay"][1] < length:
         ra, rb = tl["replay"]
@@ -438,7 +482,11 @@ def render_edit(recording, start, end, vf, voice, out, tl=None):
             "[v1][a1][v2][a2][v3][a3]concat=n=3:v=1:a=1[vout][gam]",
         ]
     else:
-        chains += ["[v0]null[vout]", "[ga0]anull[gam]"]
+        chains += ["[v0]null[vout]", "[ga0]anull[gam0]"]
+        post = []
+    if tl and "[gam]" in chains[-1]:
+        chains[-1] = chains[-1].replace("[gam]", "[gam0]")
+    add_sfx(post, "gam0", "gam")
     mix = ["[gam]volume=0.9[g]"]
     labels = ["[g]"]
     if voice:
@@ -487,7 +535,8 @@ def post(recording, shot_id, variant):
     out = VIDS / f"roblox-{shot_id}.mp4"
     VIDS.mkdir(parents=True, exist_ok=True)
     tl = landmark_timeline(variant) if variant.get("scene") == "landmark_wreck" else None
-    render_edit(recording, start, end, vf, voice, out, tl)
+    sfx = landmark_sfx(variant) if tl else None
+    render_edit(recording, start, end, vf, voice, out, tl, sfx)
     seconds = probe_seconds(out)
 
     if variant.get("scene") == "landmark_wreck":
