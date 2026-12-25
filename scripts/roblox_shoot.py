@@ -252,10 +252,18 @@ def post(recording, shot_id, variant):
 
 
 # ---------- 촬영 (사용자 PC) ----------
+def claude_exe():
+    """Windows에서는 claude가 claude.CMD라서 전체 경로로 불러야 한다."""
+    exe = shutil.which("claude")
+    if not exe:
+        sys.exit("claude 명령을 찾지 못했습니다. Claude Code가 설치돼 있는지 확인하세요.")
+    return exe
+
+
 def mcp_server_name():
     if RCFG.get("mcp_server"):
         return RCFG["mcp_server"]
-    p = subprocess.run(["claude", "mcp", "list"], capture_output=True, text=True)
+    p = subprocess.run([claude_exe(), "mcp", "list"], capture_output=True, text=True)
     for line in p.stdout.splitlines():
         m = re.match(r"\s*([^:\s]+):", line)
         if m and "roblox" in line.lower():
@@ -276,7 +284,7 @@ def run_director(server, client):
     name = mcp_server_name()
     prompt = (f"서버 스크립트 {server.relative_to(ROOT).as_posix()} 와 클라이언트 스크립트 "
               f"{client.relative_to(ROOT).as_posix()} 를 Studio에 넣고 Play 모드로 플레이테스트를 시작해.")
-    p = subprocess.run(["claude", "-p", prompt, "--agent", "roblox-director", "--output-format", "json",
+    p = subprocess.run([claude_exe(), "-p", prompt, "--agent", "roblox-director", "--output-format", "json",
                         "--max-budget-usd", str(RCFG.get("agent_cap_usd", 1.0)), "--permission-mode", "acceptEdits",
                         "--allowedTools", f"Read mcp__{name}__*"], capture_output=True, text=True, cwd=ROOT)
     try:
@@ -325,7 +333,7 @@ def check():
         ok = False; print("ffmpeg: 없음 -", e)
     print("claude:", shutil.which("claude") or "없음")
     if shutil.which("claude"):
-        p = subprocess.run(["claude", "mcp", "list"], capture_output=True, text=True)
+        p = subprocess.run([claude_exe(), "mcp", "list"], capture_output=True, text=True)
         rob = [line for line in p.stdout.splitlines() if "roblox" in line.lower()]
         print("Roblox Studio MCP:", rob[0].strip() if rob else "연결 안 됨")
         ok &= bool(rob)
