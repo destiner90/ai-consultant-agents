@@ -6,6 +6,16 @@ local CAM = {--@CAMERA
 	fov = 50, orbitDegPerSec = 8, startAngle = 30, heightFactor = 0.35,
 }
 
+do -- 빠른 촬영: 회차별 카메라 값 (서버 스크립트와 같은 ShortParams)
+	local v = game:GetService("ReplicatedStorage"):FindFirstChild("ShortParams")
+	if v and v:IsA("StringValue") and v.Value ~= "" then
+		local ok, data = pcall(function() return game:GetService("HttpService"):JSONDecode(v.Value) end)
+		if ok and type(data) == "table" and type(data.camera) == "table" then
+			for k, val in data.camera do CAM[k] = val end
+		end
+	end
+end
+
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
@@ -27,8 +37,12 @@ local function hideCore()
 	end)
 end
 hideCore()
-task.delay(1, hideCore) -- 늦게 켜지는 항목 대비
-task.delay(3, hideCore)
+task.spawn(function() -- 늦게 켜지는 항목(채팅창·알림) 대비: 처음 8초 동안 계속 끈다
+	for _ = 1, 16 do
+		hideCore()
+		task.wait(0.5)
+	end
+end)
 
 local gui = Instance.new("ScreenGui")
 gui.Name = "ShortGui"
@@ -69,8 +83,8 @@ end
 local YELLOW, WHITE, RED = Color3.fromRGB(255, 225, 80), Color3.new(1, 1, 1), Color3.fromRGB(255, 90, 60)
 local kicker = label("Kicker", 0.07, 0.045, 40, YELLOW)
 local title = label("Title", 0.16, 0.12, 66, WHITE)
-local weaponTop = label("WeaponTop", 0.58, 0.04, 36, WHITE)
-local weapon = label("Weapon", 0.65, 0.09, 76, RED)
+local weaponTop = label("WeaponTop", 0.2, 0.04, 36, WHITE)
+local weapon = label("Weapon", 0.27, 0.09, 76, RED)
 local count = label("Count", 0.45, 0.3, 220, WHITE)
 local wave = label("Wave", 0.07, 0.05, 44, YELLOW)
 local meter = label("Meter", 0.14, 0.07, 64, WHITE)
@@ -112,7 +126,7 @@ local modeT0 = os.clock()
 local shakeUntil = 0
 local function frameDist(h: number, r: number): number
 	-- 세로 화면에서 건물 전체(높이 h, 반지름 r)가 들어오는 거리
-	local fit = math.max(h * 1.15, r * 2.2 * 16 / 9)
+	local fit = math.max(h * 1.15, r * 1.8)
 	return fit / (2 * math.tan(math.rad(CAM.fov) / 2))
 end
 RunService.RenderStepped:Connect(function()
@@ -127,11 +141,13 @@ RunService.RenderStepped:Connect(function()
 	local eye, look
 	if mode == "bob" then -- Bob 얼굴 쪽에서 올려다보기, 뒤로 건물
 		local side = Vector3.new(-dir.Z, 0, dir.X)
-		eye = headPos - dir * (22 - t * 1.5) + side * 6 + Vector3.new(0, -2, 0)
-		look = headPos + Vector3.new(0, 2, 0)
+		eye = headPos - dir * (42 - t * 2) + side * 10 + Vector3.new(0, -4, 0)
+		look = headPos - Vector3.new(0, 4, 0) -- Bob은 화면 아래쪽, 위쪽엔 무기 이름
 	elseif mode == "attack" then -- Bob 어깨 너머로 건물
-		local back = frameDist(h, r) * 0.55
-		eye = bob + dir * back + Vector3.new(0, 10 + h * 0.18, 0) + Vector3.new(-dir.Z, 0, dir.X) * math.sin(t * 0.4) * 6
+		local bobDist = Vector3.new(bob.X - center.X, 0, bob.Z - center.Z).Magnitude
+		local need = h * 1.1 / (2 * math.tan(math.rad(CAM.fov) / 2)) -- 건물 높이가 화면에 들어오는 거리
+		local back = math.max(25, need - bobDist)
+		eye = bob + dir * back + Vector3.new(0, 8 + h * 0.15, 0) + Vector3.new(-dir.Z, 0, dir.X) * math.sin(t * 0.4) * 5
 		look = center
 	else -- intro / result: 건물 주위를 돈다
 		local a = math.rad(CAM.startAngle + (os.clock()) * CAM.orbitDegPerSec)

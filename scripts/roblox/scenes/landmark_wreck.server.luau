@@ -13,6 +13,17 @@ local PARAMS = {--@PARAMS
 	landmarkName = "EIFFEL TOWER", weaponName = "METEOR SHOWER",
 }
 
+-- 빠른 촬영: 스크립트는 한 번만 넣어 두고, 회차마다 ReplicatedStorage.ShortParams(JSON)만 바꾼다
+do
+	local v = game:GetService("ReplicatedStorage"):FindFirstChild("ShortParams")
+	if v and v:IsA("StringValue") and v.Value ~= "" then
+		local ok, data = pcall(function() return game:GetService("HttpService"):JSONDecode(v.Value) end)
+		if ok and type(data) == "table" and type(data.params) == "table" then
+			for k, val in data.params do PARAMS[k] = val end
+		end
+	end
+end
+
 local Players = game:GetService("Players")
 local Workspace = game:GetService("Workspace")
 local Lighting = game:GetService("Lighting")

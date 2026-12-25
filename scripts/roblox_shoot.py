@@ -230,6 +230,40 @@ def _write_sources(v, out_dir, ptable):
     return out_dir / "scene.server.luau", out_dir / "scene.client.luau"
 
 
+LANDMARK_KEYS = ["seed", "landmark", "weapon", "episode", "bobAngle", "clockTime", "introSeconds", "weaponSeconds",
+                 "countdownSeconds", "waveSeconds", "resultSeconds", "outroSeconds", "title", "landmarkName", "weaponName"]
+
+
+def install_sources(v, out_dir):
+    """Studio에 넣을 스크립트 2개, 회차 값 스니펫, 버전.
+    landmark_wreck은 템플릿을 그대로 넣고(한 번만), 회차 값은 ShortParams(JSON)로 바꾼다 → 다음 촬영부터 빠르다.
+    다른 장면은 값을 박아 넣은 스크립트라 매번 새로 넣는다."""
+    import hashlib
+    out_dir.mkdir(parents=True, exist_ok=True)
+    if v["scene"] == "landmark_wreck":
+        server, client = SCENES / "landmark_wreck.server.luau", SCENES / "landmark_wreck.client.luau"
+        params = {k: v[k] for k in LANDMARK_KEYS}
+    else:
+        server, client = render_sources(v, out_dir)
+        params = {}
+    version = hashlib.sha1(server.read_bytes() + client.read_bytes()).hexdigest()[:10]
+    data = json.dumps({"params": params, "camera": v["camera"]}, ensure_ascii=True)
+    snippet = "\n".join([
+        "-- 회차 값 넣기 + 설치된 장면 버전 확인 (roblox_shoot.py가 만든 파일)",
+        'local rs = game:GetService("ReplicatedStorage")',
+        'local v = rs:FindFirstChild("ShortParams") or Instance.new("StringValue")',
+        'v.Name = "ShortParams"',
+        f"v.Value = [==[{data}]==]",
+        "v.Parent = rs",
+        'local s = game:GetService("ServerScriptService"):FindFirstChild("ShortScene")',
+        'local c = game:GetService("StarterPlayer").StarterPlayerScripts:FindFirstChild("ShortCamera")',
+        'return "installed=" .. tostring(s and s:GetAttribute("Version")) .. "/" .. tostring(c and c:GetAttribute("Version"))',
+    ])
+    snip = out_dir / "scene.params.luau"
+    snip.write_text(snippet + "\n", encoding="utf-8")
+    return server, client, snip, version
+
+
 def scene_seconds(v):
     if v["scene"] == "landmark_wreck":
         return 1.5 + landmark_timeline(v)["end"]
@@ -255,16 +289,37 @@ def has_audio(video):
     return "Audio:" in p.stderr
 
 
-def cut_points(segs, total=None):
-    """첫 검은 구간의 끝 = 시작, 그다음 검은 구간의 시작 = 끝."""
+def merge_segments(segs, gap=1.0):
+    out = []
+    for a, b in segs:
+        if out and a - out[-1][1] < gap:
+            out[-1] = (out[-1][0], b)
+        else:
+            out.append((a, b))
+    return out
+
+
+def cut_points(segs, total=None, expected=None, with_index=False):
+    """장면 = 검은 화면이 걷힌 뒤부터 다음 검은 화면까지.
+    녹화 앞쪽엔 Studio 로딩 화면 같은 다른 검은 화면이 있을 수 있어서, 후보 중
+    expected(장면 길이)에 가장 가까운 구간을, 모르면 길이 8초 이상인 마지막 구간을 고른다."""
     if not segs:
         raise RuntimeError("검은 시작 화면을 찾지 못했습니다. OBS가 게임 화면을 찍고 있는지 확인하세요.")
-    start = segs[0][1]
-    after = [s for s in segs[1:] if s[0] > start + 3]
-    end = after[0][0] if after else total
-    if end is None or end - start < 4:
-        raise RuntimeError(f"장면 길이가 이상합니다 (시작 {start:.1f}s, 끝 {end}).")
-    return start, end
+    segs = merge_segments(segs)
+    cands = []
+    for i, (_, s) in enumerate(segs):
+        after = [x for x in segs[i + 1:] if x[0] > s + 3]
+        e = after[0][0] if after else total
+        if e is not None and e - s >= 4:
+            cands.append((i, s, e))
+    if not cands:
+        raise RuntimeError(f"장면 길이가 이상합니다 (검은 구간 {segs}).")
+    if expected:
+        i, s, e = min(cands, key=lambda c: abs((c[2] - c[1]) - expected))
+    else:
+        long = [c for c in cands if c[2] - c[1] >= 8]
+        i, s, e = (long or cands)[-1]
+    return (s, e, segs[i]) if with_index else (s, e)
 
 
 def dark_box(gray, w, h, th=16, frac=0.9):
@@ -283,7 +338,7 @@ def dark_box(gray, w, h, th=16, frac=0.9):
 
 def detect_viewport(video, t):
     """녹화의 검은 시작 화면(t초)에서 게임 화면 위치를 찾는다. OBS에서 직접 자르지 않아도 된다."""
-    p = subprocess.run([ffmpeg(), "-hide_banner", "-loglevel", "error", "-i", str(video)], capture_output=True, text=True, encoding="utf-8", errors="replace")
+    p = subprocess.run([ffmpeg(), "-hide_banner", "-i", str(video)], capture_output=True, text=True, encoding="utf-8", errors="replace")
     m = re.search(r"Video:.*?(\d{3,5})x(\d{3,5})", p.stderr)
     W, H = (int(m.group(1)), int(m.group(2))) if m else (1920, 1080)
     sw, sh = 320, 180
@@ -413,7 +468,9 @@ def post(recording, shot_id, variant):
     work.mkdir(parents=True, exist_ok=True)
     segs = black_segments(recording)
     try:
-        start, end = cut_points(segs)
+        expected = (landmark_timeline(variant)["end"] if variant.get("scene") == "landmark_wreck"
+                    else scene_seconds(variant) - 1.5)
+        start, end, mark = cut_points(segs, probe_seconds(recording), expected, with_index=True)
     except RuntimeError:
         sheet = contact_sheet(recording, work / "contact.png")
         print(f"녹화 파일: {recording}")
@@ -421,7 +478,7 @@ def post(recording, shot_id, variant):
         raise
     crop = RCFG.get("viewport_crop")  # [x, y, w, h] 직접 정할 때만. null이면 검은 시작 화면으로 자동 감지
     if not crop:
-        crop = detect_viewport(recording, (segs[0][0] + segs[0][1]) / 2)
+        crop = detect_viewport(recording, (mark[0] + mark[1]) / 2)
         if crop:
             print(f"게임 화면 자동 감지: x={crop[0]} y={crop[1]} {crop[2]}x{crop[3]}")
     pre = f"crop={crop[2]}:{crop[3]}:{crop[0]}:{crop[1]}," if crop else ""
@@ -506,10 +563,11 @@ def obs_client():
     return obs.ReqClient(host=RCFG.get("obs_host", "localhost"), port=int(RCFG.get("obs_port", 4455)), password=pw, timeout=5)
 
 
-def run_director(server, client):
+def run_director(server, client, snippet, version):
     name = mcp_server_name()
-    prompt = (f"서버 스크립트 {server.relative_to(ROOT).as_posix()} 와 클라이언트 스크립트 "
-              f"{client.relative_to(ROOT).as_posix()} 를 Studio에 넣고 Play 모드로 플레이테스트를 시작해.")
+    rel = lambda p: Path(p).resolve().relative_to(ROOT).as_posix()  # noqa: E731
+    prompt = (f"회차 값 스니펫: {rel(snippet)}\n서버 스크립트: {rel(server)}\n클라이언트 스크립트: {rel(client)}\n"
+              f"기대 버전: {version}\n순서대로 진행하고 Play 모드로 플레이테스트를 시작해.")
     p = subprocess.run([claude_exe(), "-p", prompt, "--agent", "roblox-director", "--output-format", "json",
                         "--max-budget-usd", str(RCFG.get("agent_cap_usd", 1.0)), "--permission-mode", "acceptEdits",
                         "--allowedTools", f"Read mcp__{name}__*",
@@ -532,7 +590,7 @@ def shoot(seed=None):
     shot_id = dt.datetime.now().strftime("%Y%m%d-%H%M")
     scene = default_scene()
     v = make_variant(seed, scene, next_episode(scene))
-    server, client = render_sources(v, BUILD / f"roblox-{shot_id}")
+    server, client, snippet, version = install_sources(v, BUILD / f"roblox-{shot_id}")
     o = obs_client()
     if not o.get_record_status().output_active:
         o.start_record()
@@ -545,7 +603,7 @@ def shoot(seed=None):
     print("● OBS 녹화 시작")
     res = None
     try:
-        run_director(server, client)
+        run_director(server, client, snippet, version)
         time.sleep(scene_seconds(v) + 6)  # 에이전트 응답 지연 + 여유
     finally:
         try:
@@ -565,6 +623,15 @@ def shoot(seed=None):
                             "scene": v["scene"], "episode": v.get("episode"), "title": v["title"], "seconds": meta["seconds"]}, ensure_ascii=False) + "\n")
     print(f"RESULT=video roblox-{shot_id}")
     return meta
+
+
+def latest_recording():
+    """OBS 녹화 폴더에서 가장 최근 파일."""
+    d = Path(obs_client().get_record_directory().record_directory)
+    files = sorted([f for f in d.iterdir() if f.suffix.lower() in (".mp4", ".mkv", ".mov")], key=lambda f: f.stat().st_mtime)
+    if not files:
+        sys.exit(f"녹화 파일이 없습니다: {d}")
+    return files[-1]
 
 
 def check():
@@ -603,14 +670,22 @@ def main(argv):
         shot_id = argv[argv.index("--id") + 1] if "--id" in argv else dt.datetime.now().strftime("%Y%m%d-%H%M")
         seed = int(argv[argv.index("--seed") + 1]) if "--seed" in argv else 1
         post(argv[1], shot_id, make_variant(seed))
+    elif cmd == "repost" and len(argv) >= 2:
+        # 이미 찍은 녹화를 다시 편집: repost <영상 이름 또는 날짜-시각> [녹화 파일|latest]
+        shot_id = argv[1].removeprefix("roblox-").removesuffix(".mp4").removesuffix(".json")
+        meta_path = VIDS / f"roblox-{shot_id}.json"
+        if not meta_path.exists():
+            sys.exit(f"메타데이터가 없습니다: {meta_path}")
+        variant = json.loads(meta_path.read_text(encoding="utf-8"))["variant"]
+        rec = argv[2] if len(argv) >= 3 else "latest"
+        if rec == "latest":
+            rec = latest_recording()
+        print(f"녹화 파일: {rec}")
+        post(rec, shot_id, variant)
     elif cmd == "frames":
         rec = argv[1] if len(argv) >= 2 else "latest"
-        if rec == "latest":  # OBS 녹화 폴더에서 가장 최근 파일
-            d = Path(obs_client().get_record_directory().record_directory)
-            files = sorted([f for f in d.iterdir() if f.suffix.lower() in (".mp4", ".mkv", ".mov")], key=lambda f: f.stat().st_mtime)
-            if not files:
-                sys.exit(f"녹화 파일이 없습니다: {d}")
-            rec = files[-1]
+        if rec == "latest":
+            rec = latest_recording()
         print(f"녹화 파일: {rec}")
         print(f"미리보기 그림: {contact_sheet(rec, BUILD / 'contact.png')}")
     elif cmd == "check":

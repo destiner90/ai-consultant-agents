@@ -158,7 +158,11 @@ def test_roblox_render_sources_replaces_tables(tmp_path):
 
 def test_roblox_cut_points():
     assert roblox_shoot.cut_points([(2.0, 3.5), (14.5, 15.5)]) == (3.5, 14.5)
-    assert roblox_shoot.cut_points([(0.0, 1.0), (1.5, 1.9), (12.0, 13.0)]) == (1.0, 12.0)  # 시작 직후 짧은 검은 화면 무시
+    assert roblox_shoot.cut_points([(0.0, 1.0), (1.5, 1.9), (12.0, 13.0)]) == (1.9, 12.0)  # 붙어 있는 검은 구간은 하나로
+    # 앞쪽 Studio 로딩 화면(0~10초)은 건너뛰고, 장면 길이(30초)에 맞는 구간을 고른다
+    segs = [(0.0, 11.6), (100.0, 102.0), (132.5, 140.0)]
+    assert roblox_shoot.cut_points(segs, 140.0, expected=30.5) == (102.0, 132.5)
+    assert roblox_shoot.cut_points(segs, 140.0) == (102.0, 132.5)
     import pytest
     with pytest.raises(RuntimeError):
         roblox_shoot.cut_points([])
