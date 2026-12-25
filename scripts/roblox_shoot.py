@@ -236,12 +236,30 @@ def hook_voice(text, wav):
         return None
 
 
+def contact_sheet(recording, out_png):
+    """녹화를 2초에 한 장씩(최대 72초) 뽑아 한 장짜리 그림(바둑판)으로 만든다. 문제를 볼 때 이 그림을 보내면 된다."""
+    out_png.parent.mkdir(parents=True, exist_ok=True)
+    subprocess.run([ffmpeg(), "-y", "-hide_banner", "-loglevel", "error", "-i", str(recording),
+                    "-vf", "fps=1/2,scale=480:-2,drawtext=text='%{pts\\:hms}':x=8:y=8:fontsize=28:fontcolor=yellow:box=1:boxcolor=black,tile=6x6",
+                    "-frames:v", "1", str(out_png)], check=False)
+    if not out_png.exists():  # drawtext(글꼴)가 없는 ffmpeg면 시간 표시 없이
+        subprocess.run([ffmpeg(), "-y", "-hide_banner", "-loglevel", "error", "-i", str(recording),
+                        "-vf", "fps=1/2,scale=480:-2,tile=6x6", "-frames:v", "1", str(out_png)], check=False)
+    return out_png
+
+
 def post(recording, shot_id, variant):
     recording = Path(recording)
     work = BUILD / f"roblox-{shot_id}"
     work.mkdir(parents=True, exist_ok=True)
     segs = black_segments(recording)
-    start, end = cut_points(segs)
+    try:
+        start, end = cut_points(segs)
+    except RuntimeError:
+        sheet = contact_sheet(recording, work / "contact.png")
+        print(f"녹화 파일: {recording}")
+        print(f"녹화 미리보기 그림: {sheet}  ← 이 그림을 Claude에게 보내 주세요")
+        raise
     crop = RCFG.get("viewport_crop")  # [x, y, w, h] 직접 정할 때만. null이면 검은 시작 화면으로 자동 감지
     if not crop:
         crop = detect_viewport(recording, (segs[0][0] + segs[0][1]) / 2)
@@ -428,6 +446,16 @@ def main(argv):
         shot_id = argv[argv.index("--id") + 1] if "--id" in argv else dt.datetime.now().strftime("%Y%m%d-%H%M")
         seed = int(argv[argv.index("--seed") + 1]) if "--seed" in argv else 1
         post(argv[1], shot_id, make_variant(seed))
+    elif cmd == "frames":
+        rec = argv[1] if len(argv) >= 2 else "latest"
+        if rec == "latest":  # OBS 녹화 폴더에서 가장 최근 파일
+            d = Path(obs_client().get_record_directory().record_directory)
+            files = sorted([f for f in d.iterdir() if f.suffix.lower() in (".mp4", ".mkv", ".mov")], key=lambda f: f.stat().st_mtime)
+            if not files:
+                sys.exit(f"녹화 파일이 없습니다: {d}")
+            rec = files[-1]
+        print(f"녹화 파일: {rec}")
+        print(f"미리보기 그림: {contact_sheet(rec, BUILD / 'contact.png')}")
     elif cmd == "check":
         return 0 if check() else 1
     else:
