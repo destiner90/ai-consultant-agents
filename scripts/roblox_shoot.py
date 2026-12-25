@@ -131,12 +131,12 @@ def black_segments(video):
     """화면 가운데 영역 기준 검은 구간 [(start, end)]. 뷰포트 바깥 Studio 화면이 섞여도 되게 가운데만 본다."""
     p = subprocess.run([ffmpeg(), "-hide_banner", "-i", str(video), "-an",
                         "-vf", "crop=iw*0.3:ih*0.3:iw*0.35:ih*0.35,blackdetect=d=0.25:pic_th=0.95:pix_th=0.08",
-                        "-f", "null", "-"], capture_output=True, text=True)
+                        "-f", "null", "-"], capture_output=True, text=True, encoding="utf-8", errors="replace")
     return [(float(a), float(b)) for a, b in re.findall(r"black_start:([\d.]+) black_end:([\d.]+)", p.stderr)]
 
 
 def has_audio(video):
-    p = subprocess.run([ffmpeg(), "-hide_banner", "-i", str(video)], capture_output=True, text=True)
+    p = subprocess.run([ffmpeg(), "-hide_banner", "-i", str(video)], capture_output=True, text=True, encoding="utf-8", errors="replace")
     return "Audio:" in p.stderr
 
 
@@ -168,7 +168,7 @@ def dark_box(gray, w, h, th=16, frac=0.9):
 
 def detect_viewport(video, t):
     """녹화의 검은 시작 화면(t초)에서 게임 화면 위치를 찾는다. OBS에서 직접 자르지 않아도 된다."""
-    p = subprocess.run([ffmpeg(), "-hide_banner", "-loglevel", "error", "-i", str(video)], capture_output=True, text=True)
+    p = subprocess.run([ffmpeg(), "-hide_banner", "-loglevel", "error", "-i", str(video)], capture_output=True, text=True, encoding="utf-8", errors="replace")
     m = re.search(r"Video:.*?(\d{3,5})x(\d{3,5})", p.stderr)
     W, H = (int(m.group(1)), int(m.group(2))) if m else (1920, 1080)
     sw, sh = 320, 180
@@ -263,7 +263,7 @@ def claude_exe():
 def mcp_server_name():
     if RCFG.get("mcp_server"):
         return RCFG["mcp_server"]
-    p = subprocess.run([claude_exe(), "mcp", "list"], capture_output=True, text=True)
+    p = subprocess.run([claude_exe(), "mcp", "list"], capture_output=True, text=True, encoding="utf-8", errors="replace")
     for line in p.stdout.splitlines():
         m = re.match(r"\s*([^:\s]+):", line)
         if m and "roblox" in line.lower():
@@ -286,7 +286,7 @@ def run_director(server, client):
               f"{client.relative_to(ROOT).as_posix()} 를 Studio에 넣고 Play 모드로 플레이테스트를 시작해.")
     p = subprocess.run([claude_exe(), "-p", prompt, "--agent", "roblox-director", "--output-format", "json",
                         "--max-budget-usd", str(RCFG.get("agent_cap_usd", 1.0)), "--permission-mode", "acceptEdits",
-                        "--allowedTools", f"Read mcp__{name}__*"], capture_output=True, text=True, cwd=ROOT)
+                        "--allowedTools", f"Read mcp__{name}__*"], capture_output=True, text=True, encoding="utf-8", errors="replace", cwd=ROOT)
     try:
         r = json.loads(p.stdout)
     except json.JSONDecodeError:
@@ -333,7 +333,7 @@ def check():
         ok = False; print("ffmpeg: 없음 -", e)
     print("claude:", shutil.which("claude") or "없음")
     if shutil.which("claude"):
-        p = subprocess.run([claude_exe(), "mcp", "list"], capture_output=True, text=True)
+        p = subprocess.run([claude_exe(), "mcp", "list"], capture_output=True, text=True, encoding="utf-8", errors="replace")
         rob = [line for line in p.stdout.splitlines() if "roblox" in line.lower()]
         print("Roblox Studio MCP:", rob[0].strip() if rob else "연결 안 됨")
         ok &= bool(rob)

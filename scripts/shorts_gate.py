@@ -113,7 +113,7 @@ def check_script(data, base_dir=ROOT, others=()):
 def probe_video(path):
     """ffmpeg -i 출력에서 길이, 해상도, 오디오 유무를 읽는다 (ffprobe가 없어도 된다)."""
     from shorts_build import ffmpeg_exe  # 같은 폴더
-    p = subprocess.run([ffmpeg_exe(), "-hide_banner", "-i", str(path)], capture_output=True, text=True)
+    p = subprocess.run([ffmpeg_exe(), "-hide_banner", "-i", str(path)], capture_output=True, text=True, encoding="utf-8", errors="replace")
     err = p.stderr
     m = re.search(r"Duration: (\d+):(\d+):([\d.]+)", err)
     dur = int(m.group(1)) * 3600 + int(m.group(2)) * 60 + float(m.group(3)) if m else None
