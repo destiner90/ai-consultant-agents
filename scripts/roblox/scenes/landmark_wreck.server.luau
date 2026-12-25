@@ -128,49 +128,59 @@ local function ringBlock(r: number, theta: number, y: number, size: Vector3, col
 end
 
 -- ===== 건축물 (모두 오래된 공공 건축물을 블록으로 단순화한 모형) =====
+-- U = 크기 배율. 부품 크기는 거의 그대로 두고 건물만 키워서, 클수록 블록 수가 많아진다(배율 2.5면 2천~3천 개).
+local U = PARAMS.scale or 2.5
 local BUILDERS = {}
 
 function BUILDERS.eiffel()
 	local col = Color3.fromRGB(110, 88, 64)
 	local M = Enum.Material.Metal
-	local function w(y: number): number return 3 + 31 * (1 - y / 120) ^ 2.2 end
+	local H = 120 * U
+	local function w(y: number): number return U * (3 + 31 * (1 - y / H) ^ 2.2) end
 	local step = 6
-	for y0 = 0, 114, step do
+	local legT, ringT, braceT = 1.2 + 0.6 * U, 0.5 + 0.35 * U, 0.35 + 0.2 * U
+	for y0 = 0, H - step, step do
 		local y1 = y0 + step
 		local a, b = w(y0), w(y1)
-		local corners0, corners1 = {}, {}
+		local c0, c1 = {}, {}
 		for _, s in { { 1, 1 }, { -1, 1 }, { -1, -1 }, { 1, -1 } } do
-			table.insert(corners0, Vector3.new(s[1] * a, y0, s[2] * a))
-			table.insert(corners1, Vector3.new(s[1] * b, y1, s[2] * b))
+			table.insert(c0, Vector3.new(s[1] * a, y0, s[2] * a))
+			table.insert(c1, Vector3.new(s[1] * b, y1, s[2] * b))
 		end
 		for i = 1, 4 do
 			local j = i % 4 + 1
-			beam(corners0[i], corners1[i], if y0 < 40 then 2.6 else 1.8, col, M) -- 다리
-			beam(corners1[i], corners1[j], 1.1, col, M) -- 가로대
-			if y0 >= 12 then -- 아래쪽은 아치처럼 비워 둔다
-				beam(corners0[i], corners1[j], 0.7, col, M)
-				beam(corners0[j], corners1[i], 0.7, col, M)
+			beam(c0[i], c1[i], if y0 < H / 3 then legT * 1.3 else legT, col, M)
+			beam(c1[i], c1[j], ringT, col, M)
+			if y0 >= 12 * U then
+				-- 면이 넓으면 격자를 더 촘촘하게 (철골 느낌)
+				local panels = math.clamp(math.floor(2 * a / 14), 1, 5)
+				for k = 0, panels - 1 do
+					local u0, u1 = k / panels, (k + 1) / panels
+					local p00, p01 = c0[i]:Lerp(c0[j], u0), c0[i]:Lerp(c0[j], u1)
+					local p10, p11 = c1[i]:Lerp(c1[j], u0), c1[i]:Lerp(c1[j], u1)
+					beam(p00, p11, braceT, col, M)
+					beam(p01, p10, braceT, col, M)
+				end
 			end
 		end
 	end
-	-- 아치 (1층 네 면)
-	for i = 0, 3 do
+	for i = 0, 3 do -- 1층 아치
 		local th = i * math.pi / 2
 		local f = Vector3.new(math.cos(th), 0, math.sin(th))
 		local side = Vector3.new(-f.Z, 0, f.X)
-		local d = w(6)
+		local d = w(6 * U)
 		local prev: Vector3? = nil
-		for k = 0, 6 do
-			local u = k / 6
-			local p = f * d + side * ((u - 0.5) * 2 * d * 0.9) + Vector3.new(0, 6 + 8 * math.sin(u * math.pi), 0)
-			if prev then beam(prev, p, 1.2, col, M) end
+		for k = 0, 12 do
+			local u = k / 12
+			local p = f * d + side * ((u - 0.5) * 2 * d * 0.9) + Vector3.new(0, 6 * U + 8 * U * math.sin(u * math.pi), 0)
+			if prev then beam(prev, p, legT, col, M) end
 			prev = p
 		end
 	end
-	-- 전망대 바닥 2곳
-	for _, lv in { { 40, 4 }, { 78, 3 } } do
-		local y, n = lv[1], lv[2]
-		local half = w(y) + 2
+	for _, lv in { 40, 78 } do -- 전망대 바닥
+		local y = lv * U
+		local half = w(y) + 2 * U
+		local n = math.max(2, math.floor(2 * half / 6))
 		local cell = 2 * half / n
 		for ix = 0, n - 1 do
 			for iz = 0, n - 1 do
@@ -178,103 +188,114 @@ function BUILDERS.eiffel()
 			end
 		end
 	end
-	block(Vector3.new(7, 6, 7), CFrame.new(0, 123, 0), col, M)
-	vcyl(Vector3.new(0, 132, 0), 12, 1, col, M)
+	block(Vector3.new(7 * U, 6 * U, 7 * U), CFrame.new(0, H + 3 * U, 0), col, M)
+	vcyl(Vector3.new(0, H + 12 * U, 0), 12 * U, 1 * U, col, M)
+end
+
+local function ringTier(R: number, y0: number, rows: number, rowH: number, thick: number, color: Color3, mat: Enum.Material, bw: number)
+	local n = math.max(8, math.floor(2 * math.pi * R / bw))
+	for row = 0, rows - 1 do
+		for i = 0, n - 1 do
+			local th = (i + (row % 2) * 0.5) / n * math.pi * 2
+			ringBlock(R, th, y0 + rowH / 2 + row * rowH, Vector3.new(2 * math.pi * R / n * 1.03, rowH, thick), color, mat)
+		end
+	end
+	return n
 end
 
 function BUILDERS.pisa()
 	local marble = Color3.fromRGB(236, 232, 222)
 	local M = Enum.Material.Marble
-	local tilt = CFrame.Angles(0, 0, math.rad(-4.5)) -- 바닥을 축으로 기울인다
-	local function place(p: BasePart)
+	local first = #parts + 1
+	local R, tierH = 10 * U, 7 * U
+	local rowH = tierH / math.max(2, math.floor(tierH / 3.5))
+	local rows = math.floor(tierH / rowH + 0.5)
+	for tier = 0, 7 do
+		local y0 = tier * tierH
+		ringTier(R, y0, rows - (if tier > 0 then 1 else 0), rowH, 3, marble, M, 4)
+		if tier > 0 then
+			local nc = math.floor(2 * math.pi * (R + 2.6 * U) / 4.5)
+			for i = 0, nc - 1 do
+				local th = i / nc * math.pi * 2
+				vcyl(Vector3.new(math.cos(th) * (R + 2.6 * U), y0 + tierH * 0.42, math.sin(th) * (R + 2.6 * U)), tierH * 0.78, 1.2, marble, M)
+			end
+		end
+		ringTier(R + 1.8 * U, y0 + tierH - 0.8, 1, 0.8, 4.4 * U, marble, M, 4.5) -- 발코니
+	end
+	ringTier(7 * U, 8 * tierH, math.floor(6 * U / 3), 3, 2.4, marble, M, 4) -- 종탑
+	vcyl(Vector3.new(0, 8 * tierH + 6 * U + 0.6, 0), 1.2, 15 * U, marble, M)
+	local tilt = CFrame.Angles(0, 0, math.rad(-4.5))
+	for i = first, #parts do
+		local p = parts[i]
 		p.CFrame = tilt * p.CFrame
 		origin[p] = p.Position
 	end
-	local R, tierH = 10, 7
-	for tier = 0, 7 do
-		local y0 = tier * tierH
-		local n = 20
-		for row = 0, 1 do
-			for i = 0, n - 1 do
-				local th = (i + row * 0.5) / n * math.pi * 2
-				place(ringBlock(R, th, y0 + 1.75 + row * 3.5, Vector3.new(2 * math.pi * R / n * 1.04, 3.5, 3), marble, M))
-			end
-		end
-		if tier > 0 then
-			for i = 0, 15 do
-				local th = i / 16 * math.pi * 2
-				place(vcyl(Vector3.new(math.cos(th) * (R + 2.6), y0 + 3, math.sin(th) * (R + 2.6)), 5.4, 1.1, marble, M))
-			end
-		end
-		for i = 0, 15 do -- 층마다 둘러진 발코니
-			local th = i / 16 * math.pi * 2
-			place(ringBlock(R + 1.8, th, y0 + tierH - 0.4, Vector3.new(2 * math.pi * (R + 1.8) / 16 * 1.05, 0.8, 4.4), marble, M))
-		end
-	end
-	local y0 = 8 * tierH -- 종탑
-	for row = 0, 1 do
-		for i = 0, 13 do
-			local th = (i + row * 0.5) / 14 * math.pi * 2
-			place(ringBlock(7, th, y0 + 1.5 + row * 3, Vector3.new(2 * math.pi * 7 / 14 * 1.05, 3, 2.4), marble, M))
-		end
-	end
-	place(vcyl(Vector3.new(0, y0 + 6.6, 0), 1.2, 15, marble, M))
 end
 
 function BUILDERS.bigben()
 	local stone = Color3.fromRGB(198, 172, 122)
 	local L = Enum.Material.Limestone
-	local function layer(y: number, half: number, size: number, skipMiddle: boolean?)
-		local n = math.floor(2 * half / size + 0.5)
+	local function layer(y: number, half: number, size: number, pillarsOnly: boolean?)
+		local n = math.max(2, math.floor(2 * half / size + 0.5))
+		local s = 2 * half / n
 		for i = 0, n - 1 do
-			local t = -half + size * (i + 0.5)
-			for _, pos in { Vector3.new(t, y, half - size / 2), Vector3.new(t, y, -half + size / 2) } do
-				if not (skipMiddle and i > 0 and i < n - 1) then block(Vector3.new(size, 3.5, size), CFrame.new(pos), stone, L) end
+			local t = -half + s * (i + 0.5)
+			local edge = i == 0 or i == n - 1
+			local keep = not pillarsOnly or edge or i % 3 == 0
+			if keep then
+				block(Vector3.new(s, 3.5, s), CFrame.new(t, y, half - s / 2), stone, L)
+				block(Vector3.new(s, 3.5, s), CFrame.new(t, y, -half + s / 2), stone, L)
 			end
-			if i > 0 and i < n - 1 then
-				for _, pos in { Vector3.new(half - size / 2, y, t), Vector3.new(-half + size / 2, y, t) } do
-					if not skipMiddle then block(Vector3.new(size, 3.5, size), CFrame.new(pos), stone, L) end
-				end
+			if not edge and keep then
+				block(Vector3.new(s, 3.5, s), CFrame.new(half - s / 2, y, t), stone, L)
+				block(Vector3.new(s, 3.5, s), CFrame.new(-half + s / 2, y, t), stone, L)
 			end
 		end
 	end
-	for k = 0, 17 do layer(1.75 + k * 3.5, 8, 4) end
-	for k = 18, 21 do layer(1.75 + k * 3.5, 9, 4.5) end -- 시계 칸(조금 넓다)
-	for k = 22, 23 do layer(1.75 + k * 3.5, 8, 4, true) end -- 종루(기둥만)
-	block(Vector3.new(17, 1.5, 17), CFrame.new(0, 24 * 3.5 + 0.75, 0), stone, L)
-	-- 시계판 4개
-	local clockY = 18 * 3.5 + 7
+	local body = math.floor(63 * U / 3.5)
+	local clockN = math.floor(14 * U / 3.5)
+	local bell = math.floor(7 * U / 3.5)
+	for k = 0, body - 1 do layer(1.75 + k * 3.5, 8 * U, 4) end
+	for k = body, body + clockN - 1 do layer(1.75 + k * 3.5, 9 * U, 4) end
+	for k = body + clockN, body + clockN + bell - 1 do layer(1.75 + k * 3.5, 8 * U, 4, true) end
+	local topY = (body + clockN + bell) * 3.5
+	block(Vector3.new(17 * U, 1.5, 17 * U), CFrame.new(0, topY + 0.75, 0), stone, L)
+	local clockY = body * 3.5 + clockN * 1.75
 	for i = 0, 3 do
 		local th = i * math.pi / 2
 		local f = Vector3.new(math.cos(th), 0, math.sin(th))
-		local c = f * 9.35 + Vector3.new(0, clockY, 0)
-		block(Vector3.new(0.5, 12.5, 12.5), CFrame.lookAt(c, c + f) * CFrame.Angles(0, math.pi / 2, 0), Color3.fromRGB(212, 175, 55), Enum.Material.Metal, Enum.PartType.Cylinder)
+		local c = f * (9 * U + 0.35)
+		c = c + Vector3.new(0, clockY, 0)
+		block(Vector3.new(0.5, 12.5 * U, 12.5 * U), CFrame.lookAt(c, c + f) * CFrame.Angles(0, math.pi / 2, 0), Color3.fromRGB(212, 175, 55), Enum.Material.Metal, Enum.PartType.Cylinder)
 		local face = c + f * 0.3
-		block(Vector3.new(0.5, 11, 11), CFrame.lookAt(face, face + f) * CFrame.Angles(0, math.pi / 2, 0), Color3.fromRGB(250, 245, 225), Enum.Material.SmoothPlastic, Enum.PartType.Cylinder)
+		block(Vector3.new(0.5, 11 * U, 11 * U), CFrame.lookAt(face, face + f) * CFrame.Angles(0, math.pi / 2, 0), Color3.fromRGB(250, 245, 225), Enum.Material.SmoothPlastic, Enum.PartType.Cylinder)
 		local hand = face + f * 0.4
-		block(Vector3.new(0.6, 4.5, 0.3), CFrame.lookAt(hand, hand + f) * CFrame.new(0, 2, 0), Color3.fromRGB(20, 20, 20))
-		block(Vector3.new(0.6, 0.3, 3.2), CFrame.lookAt(hand, hand + f) * CFrame.new(1.5, 0, 0) * CFrame.Angles(0, math.pi / 2, 0), Color3.fromRGB(20, 20, 20))
+		block(Vector3.new(0.6 * U, 4.5 * U, 0.3), CFrame.lookAt(hand, hand + f) * CFrame.new(0, 2 * U, 0), Color3.fromRGB(20, 20, 20))
+		block(Vector3.new(0.6 * U, 0.3, 3.2 * U), CFrame.lookAt(hand, hand + f) * CFrame.new(1.5 * U, 0, 0) * CFrame.Angles(0, math.pi / 2, 0), Color3.fromRGB(20, 20, 20))
 	end
-	-- 뾰족 지붕
-	local roofY = 24 * 3.5 + 1.5
-	for k = 0, 9 do
-		local side = 15 - k * 1.4
+	local roofY = topY + 1.5
+	local steps = math.floor(10 * U)
+	for k = 0, steps - 1 do
+		local side = (15 - k * 1.4 / U) * U
 		block(Vector3.new(side, 2.6, side), CFrame.new(0, roofY + 1.3 + k * 2.6, 0), Color3.fromRGB(58, 68, 82), Enum.Material.Slate)
 	end
-	vcyl(Vector3.new(0, roofY + 29, 0), 6, 1, Color3.fromRGB(212, 175, 55), Enum.Material.Metal)
+	vcyl(Vector3.new(0, roofY + steps * 2.6 + 3 * U, 0), 6 * U, 1 * U, Color3.fromRGB(212, 175, 55), Enum.Material.Metal)
 end
 
 function BUILDERS.pyramid()
 	local sand = Color3.fromRGB(214, 180, 112)
+	local sand2 = Color3.fromRGB(196, 162, 98)
 	local cell, h = 6, 4.5
-	for k = 0, 15 do
-		local n = 16 - k
+	local base = math.floor(16 * U)
+	for k = 0, base - 1 do
+		local n = base - k
 		local half = n * cell / 2
 		for ix = 0, n - 1 do
 			for iz = 0, n - 1 do
 				local edge = ix == 0 or iz == 0 or ix == n - 1 or iz == n - 1
 				if edge or n <= 2 then
-					block(Vector3.new(cell, h, cell), CFrame.new(-half + cell * (ix + 0.5), h / 2 + k * h, -half + cell * (iz + 0.5)), sand, Enum.Material.Sandstone)
+					block(Vector3.new(cell, h, cell), CFrame.new(-half + cell * (ix + 0.5), h / 2 + k * h, -half + cell * (iz + 0.5)),
+						if (ix + iz + k) % 3 == 0 then sand2 else sand, Enum.Material.Sandstone)
 				end
 			end
 		end
@@ -284,82 +305,103 @@ end
 function BUILDERS.colosseum()
 	local trav = Color3.fromRGB(206, 186, 150)
 	local L = Enum.Material.Limestone
-	local rx, rz, N = 52, 42, 40
+	local rx, rz = 52 * U, 42 * U
+	local N = math.floor(2 * math.pi * math.sqrt((rx * rx + rz * rz) / 2) / 6)
+	local tierH = 12 * U
 	local function pt(i: number, y: number, k: number?): Vector3
 		local th = i / N * math.pi * 2
 		local s = k or 1
 		return Vector3.new(math.cos(th) * rx * s, y, math.sin(th) * rz * s)
 	end
-	local function ruined(i: number): boolean -- 한쪽 바깥벽이 무너진 실제 모습처럼
+	local function ruined(i: number): boolean
 		local th = i / N * math.pi * 2
 		return th > math.pi * 0.2 and th < math.pi * 0.6
 	end
+	local pillarH = tierH * 0.75
+	local stack = math.max(1, math.floor(pillarH / 4))
 	for tier = 0, 2 do
-		local y0 = tier * 12
+		local y0 = tier * tierH
 		for i = 0, N - 1 do
 			if not (tier == 2 and ruined(i)) then
-				local p = pt(i, y0 + 4.5)
-				block(Vector3.new(3, 9, 4), CFrame.lookAt(p, Vector3.new(0, p.Y, 0)), trav, L) -- 기둥
-				local a, b = pt(i, y0 + 10.5), pt(i + 1, y0 + 10.5)
-				block(Vector3.new(4, 3, (b - a).Magnitude + 0.4), CFrame.lookAt((a + b) / 2, b), trav, L) -- 아치 윗부분
+				for s = 0, stack - 1 do
+					local p = pt(i, y0 + pillarH / stack * (s + 0.5))
+					block(Vector3.new(3, pillarH / stack, 4), CFrame.lookAt(p, Vector3.new(0, p.Y, 0)), trav, L)
+				end
+				local a, b = pt(i, y0 + pillarH + (tierH - pillarH) / 2), pt(i + 1, y0 + pillarH + (tierH - pillarH) / 2)
+				block(Vector3.new(4, tierH - pillarH, (b - a).Magnitude + 0.4), CFrame.lookAt((a + b) / 2, b), trav, L)
 			end
 		end
 	end
-	for i = 0, N - 1 do -- 꼭대기 벽
-		if not ruined(i) then
-			local a, b = pt(i, 40, 1), pt(i + 1, 40, 1)
-			block(Vector3.new(3, 8, (b - a).Magnitude + 0.4), CFrame.lookAt((a + b) / 2, b), trav, L)
+	for row = 0, math.max(0, math.floor(8 * U / 4) - 1) do -- 꼭대기 벽
+		for i = 0, N - 1 do
+			if not ruined(i) then
+				local y = 3 * tierH + 2 + row * 4
+				local a, b = pt(i, y), pt(i + 1, y)
+				block(Vector3.new(3, 4, (b - a).Magnitude + 0.4), CFrame.lookAt((a + b) / 2, b), trav, L)
+			end
 		end
 	end
-	for i = 0, N - 1 do -- 안쪽 관중석 벽
-		local a, b = pt(i, 6, 0.78), pt(i + 1, 6, 0.78)
-		block(Vector3.new(6, 12, (b - a).Magnitude + 0.4), CFrame.lookAt((a + b) / 2, b), Color3.fromRGB(190, 170, 136), L)
+	for row = 0, math.floor(12 * U / 4) - 1 do -- 안쪽 관중석 벽
+		for i = 0, N - 1, 2 do
+			local y = 2 + row * 4
+			local a, b = pt(i, y, 0.78), pt(i + 2, y, 0.78)
+			block(Vector3.new(6, 4, (b - a).Magnitude + 0.4), CFrame.lookAt((a + b) / 2, b), Color3.fromRGB(190, 170, 136), L)
+		end
 	end
 end
 
 function BUILDERS.tajmahal()
 	local white = Color3.fromRGB(242, 240, 234)
+	local shade = Color3.fromRGB(214, 210, 200)
 	local M = Enum.Material.Marble
-	for ix = -1, 1 do -- 기단
-		for iz = -1, 1 do block(Vector3.new(20, 3, 20), CFrame.new(ix * 20, 1.5, iz * 20), white, M) end
+	local plinth = 60 * U
+	local pn = math.floor(plinth / 10)
+	for ix = 0, pn - 1 do
+		for iz = 0, pn - 1 do
+			local c = plinth / pn
+			block(Vector3.new(c, 3, c), CFrame.new(-plinth / 2 + c * (ix + 0.5), 1.5, -plinth / 2 + c * (iz + 0.5)), white, M)
+		end
 	end
-	local half, size = 15, 5
-	for k = 0, 3 do -- 본관 벽
-		local y = 3 + 3 + k * 6
-		for i = 0, 5 do
-			local t = -half + size * (i + 0.5)
-			local arch = (i == 2 or i == 3) and k < 3
-			local c = if arch then Color3.fromRGB(214, 210, 200) else white
-			block(Vector3.new(size, 6, size), CFrame.new(t, y, half - size / 2), c, M)
-			block(Vector3.new(size, 6, size), CFrame.new(t, y, -half + size / 2), c, M)
-			if i > 0 and i < 5 then
-				block(Vector3.new(size, 6, size), CFrame.new(half - size / 2, y, t), c, M)
-				block(Vector3.new(size, 6, size), CFrame.new(-half + size / 2, y, t), c, M)
+	local half, size, lh = 15 * U, 5, 6
+	local layers = math.floor(24 * U / lh)
+	local n = math.floor(2 * half / size)
+	local s = 2 * half / n
+	for k = 0, layers - 1 do
+		local y = 3 + lh / 2 + k * lh
+		for i = 0, n - 1 do
+			local t = -half + s * (i + 0.5)
+			local arch = math.abs(t) < half * 0.3 and k < layers * 0.75
+			local c = if arch then shade else white
+			block(Vector3.new(s, lh, s), CFrame.new(t, y, half - s / 2), c, M)
+			block(Vector3.new(s, lh, s), CFrame.new(t, y, -half + s / 2), c, M)
+			if i > 0 and i < n - 1 then
+				block(Vector3.new(s, lh, s), CFrame.new(half - s / 2, y, t), c, M)
+				block(Vector3.new(s, lh, s), CFrame.new(-half + s / 2, y, t), c, M)
 			end
 		end
 	end
-	block(Vector3.new(30, 1.5, 30), CFrame.new(0, 27.75, 0), white, M)
-	for i = 0, 15 do -- 돔 받침
-		ringBlock(9, i / 16 * math.pi * 2, 30.5, Vector3.new(3.8, 4, 2.5), white, M)
-	end
-	-- 양파 모양 돔
-	local R = 9.5
-	for k = 0, 9 do
-		local t = k / 10
+	local roof = 3 + layers * lh
+	block(Vector3.new(2 * half, 1.5, 2 * half), CFrame.new(0, roof + 0.75, 0), white, M)
+	ringTier(9 * U, roof + 1.5, math.floor(4 * U / 3), 3, 2.5, white, M, 4) -- 돔 받침
+	local R = 9.5 * U
+	local domeY = roof + 1.5 + math.floor(4 * U / 3) * 3
+	local rings = math.floor(24 * U / 2.4)
+	for k = 0, rings - 1 do
+		local t = k / rings
 		local r = R * math.sqrt(math.max(0, 1 - t * t)) * (1 + 0.22 * math.sin(math.pi * t))
-		local n = math.max(6, math.floor(2 * math.pi * r / 3 + 0.5))
-		for i = 0, n - 1 do
-			ringBlock(r, (i + k * 0.5) / n * math.pi * 2, 33.5 + k * 2.4, Vector3.new(2 * math.pi * r / n * 1.08, 2.5, 2.4), white, M)
+		local cnt = math.max(6, math.floor(2 * math.pi * r / 3 + 0.5))
+		for i = 0, cnt - 1 do
+			ringBlock(r, (i + k * 0.5) / cnt * math.pi * 2, domeY + k * 2.4 + 1.2, Vector3.new(2 * math.pi * r / cnt * 1.08, 2.5, 2.4), white, M)
 		end
 	end
-	vcyl(Vector3.new(0, 59, 0), 6, 0.8, Color3.fromRGB(212, 175, 55), Enum.Material.Metal)
-	-- 첨탑 4개 + 작은 돔 4개
-	for _, s in { { 1, 1 }, { -1, 1 }, { -1, -1 }, { 1, -1 } } do
-		local x, z = s[1] * 26, s[2] * 26
-		for k = 0, 5 do vcyl(Vector3.new(x, 3 + 3 + k * 6, z), 6, 3.4, white, M) end
-		for _, y in { 15, 27 } do vcyl(Vector3.new(x, y, z), 0.8, 5, white, M) end
-		block(Vector3.new(4, 4, 4), CFrame.new(x, 40.5, z), white, M, Enum.PartType.Ball)
-		block(Vector3.new(6, 6, 6), CFrame.new(s[1] * 11, 31, s[2] * 11), white, M, Enum.PartType.Ball)
+	vcyl(Vector3.new(0, domeY + rings * 2.4 + 3 * U, 0), 6 * U, 0.8 * U, Color3.fromRGB(212, 175, 55), Enum.Material.Metal)
+	for _, sgn in { { 1, 1 }, { -1, 1 }, { -1, -1 }, { 1, -1 } } do
+		local x, z = sgn[1] * 26 * U, sgn[2] * 26 * U
+		local segs = math.floor(36 * U / 6)
+		for k = 0, segs - 1 do vcyl(Vector3.new(x, 3 + 3 + k * 6, z), 6, 3.4 * U, white, M) end
+		for _, y in { 0.35, 0.7 } do vcyl(Vector3.new(x, 3 + segs * 6 * y, z), 0.8, 5 * U, white, M) end
+		block(Vector3.new(4, 4, 4) * U, CFrame.new(x, 3 + segs * 6 + 2 * U, z), white, M, Enum.PartType.Ball)
+		block(Vector3.new(6, 6, 6) * U, CFrame.new(sgn[1] * 11 * U, roof + 3 * U, sgn[2] * 11 * U), white, M, Enum.PartType.Ball)
 	end
 end
 
@@ -376,7 +418,7 @@ local size = math.max(top, radius * 2)
 staticPart(Vector3.new(1, radius * 2 + 30, radius * 2 + 30), CFrame.new(0, 0.05, 0) * CFrame.Angles(0, 0, math.pi / 2), Color3.fromRGB(170, 165, 155), Enum.Material.Concrete, Enum.PartType.Cylinder)
 
 -- ===== Bob (오리지널 캐릭터, 이번 시리즈에서는 부수는 쪽이라 고정해 둔다) =====
-local S = 3
+local S = 1.4 -- 건물에 비해 작게 (규모감)
 local ang = math.rad(PARAMS.bobAngle)
 local bobDir = Vector3.new(math.cos(ang), 0, math.sin(ang))
 local bobBase = bobDir * (radius + 22 + size * 0.15)
@@ -453,6 +495,42 @@ local function bobHop(times: number)
 	end
 end
 
+-- ===== 규모감: 작은 관광객·나무 (건물과 함께 날아간다) =====
+local props: { BasePart } = {}
+local people: { { BasePart } } = {}
+local function prop(sz: Vector3, cf: CFrame, color: Color3, mat: Enum.Material?, shape: Enum.PartType?): BasePart
+	local p = staticPart(sz, cf, color, mat or Enum.Material.SmoothPlastic, shape)
+	table.insert(props, p)
+	return p
+end
+local shirts = { Color3.fromRGB(230, 70, 70), Color3.fromRGB(60, 130, 230), Color3.fromRGB(250, 200, 60),
+	Color3.fromRGB(80, 190, 110), Color3.fromRGB(240, 240, 240), Color3.fromRGB(170, 90, 200) }
+local crowd = math.floor(60 + radius * 0.4)
+for _ = 1, crowd do
+	local a = rng:NextNumber(0, math.pi * 2)
+	local d = radius + rng:NextNumber(8, 45)
+	local base = Vector3.new(math.cos(a) * d, 0, math.sin(a) * d)
+	if (base - bobBase).Magnitude > 12 then
+		local yaw = CFrame.Angles(0, rng:NextNumber(0, math.pi * 2), 0)
+		local body = prop(Vector3.new(1.3, 2.6, 0.8), CFrame.new(base + Vector3.new(0, 1.3, 0)) * yaw, shirts[rng:NextInteger(1, #shirts)])
+		local hd = prop(Vector3.new(0.9, 0.9, 0.9), CFrame.new(base + Vector3.new(0, 3.05, 0)) * yaw, Color3.fromRGB(255, 205, 150))
+		table.insert(people, { body, hd })
+	end
+end
+for i = 1, 40 do -- 나무
+	local a = i / 40 * math.pi * 2 + rng:NextNumber(-0.05, 0.05)
+	local d = radius + rng:NextNumber(55, 90)
+	local base = Vector3.new(math.cos(a) * d, 0, math.sin(a) * d)
+	if (base - bobBase).Magnitude > 15 then
+		local h = rng:NextNumber(6, 10)
+		prop(Vector3.new(h, 1.2, 1.2), CFrame.new(base + Vector3.new(0, h / 2, 0)) * CFrame.Angles(0, 0, math.pi / 2), Color3.fromRGB(110, 80, 50), Enum.Material.Wood, Enum.PartType.Cylinder)
+		prop(Vector3.one * h * 0.8, CFrame.new(base + Vector3.new(0, h + h * 0.25, 0)), Color3.fromRGB(60, 140, 60), Enum.Material.Grass, Enum.PartType.Ball)
+	end
+end
+-- 바닥에서 올려다보는 시작 장면 위치 (관광객 사이)
+local wormA = ang + math.rad(35)
+setA("ShortWorm", Vector3.new(math.cos(wormA), 0, math.sin(wormA)) * (radius + 14) + Vector3.new(0, 2.5, 0))
+
 setA("ShortCenter", Vector3.new(0, top * 0.45, 0))
 setA("ShortHeight", top)
 setA("ShortRadius", radius)
@@ -500,6 +578,16 @@ local function impact(pos: Vector3, r: number, power: number)
 			end
 		end
 	end
+	for _, p in props do
+		if p.Anchored then
+			local d = p.Position - pos
+			if Vector3.new(d.X, 0, d.Z).Magnitude < r * 1.15 then
+				p.Anchored = false
+				p.AssemblyLinearVelocity = (Vector3.new(d.X, 0, d.Z).Unit * 0.8 + Vector3.new(0, 0.9, 0)) * power * 0.6
+				p.AssemblyAngularVelocity = Vector3.new(rng:NextNumber(-8, 8), rng:NextNumber(-8, 8), rng:NextNumber(-8, 8))
+			end
+		end
+	end
 	setA("ShortShake", (Workspace:GetAttribute("ShortShake") or 0) + 1)
 end
 
@@ -542,36 +630,38 @@ local function projectile(sz: Vector3, color: Color3, mat: Enum.Material, shape:
 end
 
 local bobHand = bobBase + Vector3.new(0, 6 * S, 0)
+local WS = math.max(1, size / 120) -- 무기 크기 배율 (건물이 크면 무기도 크게)
+local PW = math.sqrt(WS) -- 파편 속도 배율
 local WEAPONS = {}
 function WEAPONS.meteor(target: Vector3, k: number, r: number)
-	local m = projectile(Vector3.one * (5 + k * 2.5), Color3.fromRGB(255, 120, 40), Enum.Material.Neon, Enum.PartType.Ball, true)
+	local m = projectile(Vector3.one * (5 + k * 2.5) * WS, Color3.fromRGB(255, 120, 40), Enum.Material.Neon, Enum.PartType.Ball, true)
 	local start = target + Vector3.new(rng:NextNumber(-50, 50), 150 + top * 0.5, rng:NextNumber(-50, 50))
 	sound("rbxasset://sounds/Rocket whoosh 01.wav", start, 1.5)
 	fly(m, function(t) return start:Lerp(target, t) end, 1.1)
 	m:Destroy()
-	impact(target, r, 70 + k * 25)
+	impact(target, r, (70 + k * 25) * PW)
 end
 function WEAPONS.rocket(target: Vector3, k: number, r: number)
 	raiseArm(true)
-	local m = projectile(Vector3.new(1.4, 1.4, 4.5), Color3.fromRGB(220, 40, 40), Enum.Material.SmoothPlastic, nil, true)
+	local m = projectile(Vector3.new(1.4, 1.4, 4.5) * WS, Color3.fromRGB(220, 40, 40), Enum.Material.SmoothPlastic, nil, true)
 	sound("rbxasset://sounds/Rocket shot.wav", bobHand, 2)
 	local mid = (bobHand + target) / 2 + Vector3.new(0, 25 + top * 0.25, 0)
 	fly(m, bezier(bobHand, mid, target), 1.0)
 	m:Destroy()
 	raiseArm(false)
-	impact(target, r, 60 + k * 25)
+	impact(target, r, (60 + k * 25) * PW)
 end
 function WEAPONS.wrecking(target: Vector3, k: number, r: number)
 	local side = Vector3.new(-bobDir.Z, 0, bobDir.X)
-	local ball = projectile(Vector3.one * (10 + k * 3), Color3.fromRGB(45, 45, 50), Enum.Material.Metal, Enum.PartType.Ball)
-	local start = target + side * (radius + 60) + Vector3.new(0, 60, 0)
+	local ball = projectile(Vector3.one * (10 + k * 3) * WS, Color3.fromRGB(45, 45, 50), Enum.Material.Metal, Enum.PartType.Ball)
+	local start = target + side * (radius + 60 * WS) + Vector3.new(0, 60 * WS, 0)
 	local ctrl = target + side * (radius * 0.6 + 20) - Vector3.new(0, 15, 0)
 	fly(ball, bezier(start, ctrl, target), 1.0)
-	impact(target, r, 90 + k * 25)
+	impact(target, r, (90 + k * 25) * PW)
 	ball:Destroy()
 end
 function WEAPONS.tnt(target: Vector3, k: number, r: number)
-	local t = projectile(Vector3.new(3.5, 3.5, 3.5), Color3.fromRGB(200, 30, 30), Enum.Material.SmoothPlastic)
+	local t = projectile(Vector3.new(3.5, 3.5, 3.5) * WS, Color3.fromRGB(200, 30, 30), Enum.Material.SmoothPlastic)
 	t.CFrame = CFrame.new(target)
 	for _, nface in { Enum.NormalId.Front, Enum.NormalId.Back, Enum.NormalId.Left, Enum.NormalId.Right } do
 		local g = Instance.new("SurfaceGui")
@@ -594,10 +684,10 @@ function WEAPONS.tnt(target: Vector3, k: number, r: number)
 		task.wait(0.2)
 	end
 	t:Destroy()
-	impact(target, r, 80 + k * 25)
+	impact(target, r, (80 + k * 25) * PW)
 end
 function WEAPONS.bowling(target: Vector3, k: number, r: number)
-	local d = 9 + k * 5
+	local d = (9 + k * 5) * WS
 	local ball = projectile(Vector3.one * d, Color3.fromRGB(30, 30, 110), Enum.Material.Glass, Enum.PartType.Ball)
 	local ground = Vector3.new(target.X, d / 2, target.Z)
 	local start = bobBase + (ground - bobBase).Unit * 8 + Vector3.new(0, d / 2, 0)
@@ -605,7 +695,7 @@ function WEAPONS.bowling(target: Vector3, k: number, r: number)
 	sound("rbxasset://sounds/Rocket whoosh 01.wav", start, 1)
 	fly(ball, function(t) return start:Lerp(ground, t) end, 1.4)
 	raiseArm(false)
-	impact(ground, r, 85 + k * 25)
+	impact(ground, r, (85 + k * 25) * PW)
 	ball:Destroy()
 end
 local weapon = WEAPONS[PARAMS.weapon] or WEAPONS.meteor
@@ -646,6 +736,26 @@ raiseArm(true)
 task.wait(PARAMS.weaponSeconds)
 raiseArm(false)
 setA("ShortPhase", "countdown")
+task.spawn(function() -- 관광객이 바깥으로 도망친다
+	local t0 = os.clock()
+	local starts = {}
+	for i, pr in people do starts[i] = { pr[1].CFrame, pr[2].CFrame } end
+	while os.clock() - t0 < PARAMS.countdownSeconds + 2 do
+		local k = (os.clock() - t0) * 9
+		local list, cfs = {}, {}
+		for i, pr in people do
+			if pr[1].Anchored then
+				local flat = Vector3.new(pr[1].Position.X, 0, pr[1].Position.Z)
+				local out = if flat.Magnitude > 0.1 then flat.Unit else Vector3.xAxis
+				local hop = Vector3.new(0, math.abs(math.sin(k * 0.9 + i)) * 0.6, 0)
+				table.insert(list, pr[1]); table.insert(cfs, CFrame.lookAt(starts[i][1].Position + out * k + hop, starts[i][1].Position + out * (k + 1) + hop))
+				table.insert(list, pr[2]); table.insert(cfs, CFrame.new(starts[i][2].Position + out * k + hop))
+			end
+		end
+		Workspace:BulkMoveTo(list, cfs, Enum.BulkMoveMode.FireCFrameChanged)
+		RunService.Heartbeat:Wait()
+	end
+end)
 local cd = PARAMS.countdownSeconds
 for i = 3, 1, -1 do
 	setA("ShortCount", tostring(i))

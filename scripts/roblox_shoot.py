@@ -106,6 +106,7 @@ def make_landmark_variant(seed, episode=1, recent=()):
     wp = r.choice(list(WEAPONS))
     v = {
         "scene": "landmark_wreck", "seed": seed, "landmark": lm, "weapon": wp, "episode": int(episode),
+        "scale": float(RCFG.get("landmark_scale", 2.5)),
         "bobAngle": r.randint(0, 359), "clockTime": r.choice([9.5, 12, 14.5, 17.2]),
         "introSeconds": 3.5, "weaponSeconds": 3, "countdownSeconds": 3,
         "waveSeconds": [4, 4, 6], "resultSeconds": 4, "outroSeconds": 3,
@@ -198,7 +199,7 @@ def lua_value(x):
 def render_sources(v, out_dir):
     """장면 템플릿의 --@PARAMS / --@CAMERA 표를 실제 값으로 바꿔 out_dir에 쓴다."""
     if v["scene"] == "landmark_wreck":
-        keys = ["seed", "landmark", "weapon", "episode", "bobAngle", "clockTime", "introSeconds", "weaponSeconds",
+        keys = ["seed", "scale", "landmark", "weapon", "episode", "bobAngle", "clockTime", "introSeconds", "weaponSeconds",
                 "countdownSeconds", "waveSeconds", "resultSeconds", "outroSeconds", "title", "landmarkName", "weaponName"]
         ptable = "{\n\t" + ", ".join(f"{k} = {lua_value(v[k])}" for k in keys) + ",\n}"
         return _write_sources(v, out_dir, ptable)
@@ -230,7 +231,7 @@ def _write_sources(v, out_dir, ptable):
     return out_dir / "scene.server.luau", out_dir / "scene.client.luau"
 
 
-LANDMARK_KEYS = ["seed", "landmark", "weapon", "episode", "bobAngle", "clockTime", "introSeconds", "weaponSeconds",
+LANDMARK_KEYS = ["seed", "scale", "landmark", "weapon", "episode", "bobAngle", "clockTime", "introSeconds", "weaponSeconds",
                  "countdownSeconds", "waveSeconds", "resultSeconds", "outroSeconds", "title", "landmarkName", "weaponName"]
 
 

@@ -19,6 +19,7 @@
     "agent_cap_usd": 1.0,
     "category_id": "20",
     "scene": "landmark_wreck",
-    "music_dir": ""
+    "music_dir": "",
+    "landmark_scale": 2.5
   }
 }

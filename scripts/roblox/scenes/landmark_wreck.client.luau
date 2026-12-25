@@ -141,14 +141,19 @@ RunService.RenderStepped:Connect(function()
 	local eye, look
 	if mode == "bob" then -- Bob 얼굴 쪽에서 올려다보기, 뒤로 건물
 		local side = Vector3.new(-dir.Z, 0, dir.X)
-		eye = headPos - dir * (42 - t * 2) + side * 10 + Vector3.new(0, -4, 0)
-		look = headPos - Vector3.new(0, 4, 0) -- Bob은 화면 아래쪽, 위쪽엔 무기 이름
+		eye = headPos - dir * (20 - t * 1) + side * 5 + Vector3.new(0, -1.5, 0)
+		look = headPos - Vector3.new(0, 2, 0) -- Bob은 화면 아래쪽, 위쪽엔 무기 이름
 	elseif mode == "attack" then -- Bob 어깨 너머로 건물
 		local bobDist = Vector3.new(bob.X - center.X, 0, bob.Z - center.Z).Magnitude
 		local need = h * 1.1 / (2 * math.tan(math.rad(CAM.fov) / 2)) -- 건물 높이가 화면에 들어오는 거리
 		local back = math.max(25, need - bobDist)
 		eye = bob + dir * back + Vector3.new(0, 8 + h * 0.15, 0) + Vector3.new(-dir.Z, 0, dir.X) * math.sin(t * 0.4) * 5
 		look = center
+	elseif mode == "worm" and attr("ShortWorm") then -- 시작: 관광객 사이 바닥에서 거대한 건물을 올려다본다
+		local w: Vector3 = attr("ShortWorm")
+		eye = w + Vector3.new(0, t * 1.5, 0)
+		look = Vector3.new(center.X, h * (0.55 + t * 0.08), center.Z)
+		if t > 1.8 then mode = "orbit"; modeT0 = os.clock() end
 	else -- intro / result: 건물 주위를 돈다
 		local a = math.rad(CAM.startAngle + (os.clock()) * CAM.orbitDegPerSec)
 		local d = frameDist(h, r)
@@ -189,7 +194,7 @@ local function onPhase()
 	local phase = attr("ShortPhase")
 	if phase == "intro" then
 		hideCore()
-		setMode("orbit")
+		setMode("worm")
 		kicker.Text = attr("ShortKicker") or ""
 		title.Text = attr("ShortTitle") or ""
 		black.BackgroundTransparency = 1 -- 검은 화면이 끝나는 순간 = 영상 시작
