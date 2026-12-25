@@ -6,6 +6,7 @@
 # 사람이 할 일: Roblox 로그인, Studio Assistant에서 Claude Code MCP 연결(허락 버튼)
 param([string]$RecordDir = "")
 $ErrorActionPreference = "Stop"
+$ProgressPreference = "SilentlyContinue"  # PowerShell 5 다운로드가 진행 표시 때문에 아주 느려지는 문제 방지
 $Root = Split-Path -Parent $PSScriptRoot
 Set-Location $Root
 
@@ -52,9 +53,16 @@ $hasStudio = (Test-Path $StudioDir) -and (Get-ChildItem $StudioDir -Recurse -Fil
 if ($hasStudio) { Write-Host "이미 설치됨" }
 else {
     $inst = Join-Path $env:TEMP "RobloxStudioInstaller.exe"
-    Write-Host "설치 파일 받는 중..."
-    Invoke-WebRequest -Uri "https://www.roblox.com/download/studio" -OutFile $inst -UseBasicParsing
-    Start-Process $inst -Wait
+    Write-Host "설치 파일 받는 중... (최대 2분)"
+    Remove-Item $inst -ErrorAction SilentlyContinue
+    & curl.exe -L --fail --silent --show-error --max-time 120 -o $inst "https://www.roblox.com/download/studio"
+    $okExe = (Test-Path $inst) -and ((Get-Item $inst).Length -gt 500KB)
+    if ($okExe) { Start-Process $inst -Wait }
+    else {
+        Write-Host "설치 파일을 자동으로 받지 못했습니다. 브라우저에서 Studio 다운로드 페이지를 엽니다." -ForegroundColor Yellow
+        Start-Process "https://create.roblox.com/landing"
+        Pause-Enter "페이지에서 Studio를 내려받아 설치하면"
+    }
 }
 Pause-Enter "Roblox Studio가 열리면 Roblox 계정으로 로그인해 주세요 (비밀번호는 Studio 창에만 입력)."
 
