@@ -1,0 +1,12 @@
+{
+  "monthly_usd": 5,
+  "max_per_week": 3,
+  "min_days_between": 2,
+  "est_writer_usd": 0.4,
+  "voice": "af_heart",
+  "speed": 1.05,
+  "velog_user": "",
+  "privacy": "private",
+  "category_id": "28",
+  "language": "en"
+}

@@ -1,0 +1,47 @@
+{
+ "slug": "mcp-otel-tracing-grafana",
+ "source_post": "outputs/velog/posts/2026-12-25_mcp-otel-tracing-grafana.md",
+ "title": "Does your Claude Code trace reach the MCP server? I checked",
+ "description": "I turned on OpenTelemetry in Claude Code 2.1.358 and logged what my test MCP server received. The tool call request had no traceparent, but it did carry a tool use ID you can join on.",
+ "tags": ["MCP", "OpenTelemetry", "Claude Code", "observability", "AI agents"],
+ "synthetic_media": false,
+ "scenes": [
+  {
+   "say": "Does your Claude Code trace follow a tool call into the MCP server?",
+   "headline": "Where does the trace stop?",
+   "body": "OpenTelemetry · MCP"
+  },
+  {
+   "say": "First, the good news. I set a TRACEPARENT environment variable before launching, and every span joined that trace. So a batch job can own the whole run.",
+   "headline": "Parent to Claude Code: connected",
+   "body": "TRACEPARENT from the parent process is honored"
+  },
+  {
+   "say": "Then I logged the raw tool call my test server received. There was no traceparent inside. In this test, the server's own spans would not join automatically.",
+   "headline": "Claude Code to server: missing",
+   "rows": [
+    ["traceparent", "not sent"],
+    ["toolUseId", "sent"]
+   ],
+   "highlight": 0
+  },
+  {
+   "say": "The fix is that tool use ID. It matches the tool call ID on Claude Code's tool span.",
+   "headline": "Join on this ID",
+   "rows": [
+    ["Server", "claudecode/toolUseId"],
+    ["Span", "gen_ai.tool.call.id"]
+   ],
+   "highlight": 0
+  },
+  {
+   "say": "So log that ID on your server, then join the two in your backend. This was version 2.1.358, a small one-off test. Docs are linked in the description.",
+   "headline": "Log it. Join it.",
+   "body": "Claude Code 2.1.358 · tracing is in beta"
+  }
+ ],
+ "sources": [
+  "https://code.claude.com/docs/en/monitoring-usage",
+  "https://code.claude.com/docs/en/mcp"
+ ]
+}

@@ -1,0 +1,20 @@
+{
+ "slug": "mcp-otel-tracing-grafana",
+ "script": "outputs/shorts/scripts/2026-12-25_mcp-otel-tracing-grafana.json",
+ "video": "outputs/shorts/videos/mcp-otel-tracing-grafana.mp4",
+ "title": "Does your Claude Code trace reach the MCP server? I checked #Shorts",
+ "description": "I turned on OpenTelemetry in Claude Code 2.1.358 and logged what my test MCP server received. The tool call request had no traceparent, but it did carry a tool use ID you can join on.\n\nSources:\n- https://code.claude.com/docs/en/monitoring-usage\n- https://code.claude.com/docs/en/mcp\n\nNarration is an AI voice (Kokoro TTS). The script was drafted with AI help from a written, sourced post and checked before publishing.\n\n#Shorts #MCP #OpenTelemetry #ClaudeCode",
+ "tags": [
+  "MCP",
+  "OpenTelemetry",
+  "Claude Code",
+  "observability",
+  "AI agents"
+ ],
+ "category_id": "28",
+ "privacy": "private",
+ "synthetic_media": false,
+ "language": "en",
+ "seconds": 41.7,
+ "tts": "kokoro"
+}

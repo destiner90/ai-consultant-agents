@@ -1,0 +1,74 @@
+{
+ "slug": "mcp-vs-cli-token-cost-measured",
+ "source_post": "outputs/velog/posts/2026-12-25_mcp-vs-cli-token-cost-measured.md",
+ "title": "4 MCP servers: 2,000 extra tokens or 17,000? One setting decides",
+ "description": "I attached four reference MCP servers to Claude Code 2.1.358 and logged the input tokens of a trivial prompt, with tool search on and off. Then I ran the same small task through a CLI command and through MCP.",
+ "tags": [
+  "MCP",
+  "Claude Code",
+  "AI agents",
+  "LLM cost",
+  "tool search"
+ ],
+ "synthetic_media": false,
+ "scenes": [
+  {
+   "say": "Four MCP servers. Seventeen thousand extra tokens on every request. Or just two thousand.",
+   "headline": "Same 4 servers. Two bills.",
+   "stat": "+17,072"
+  },
+  {
+   "say": "I measured it in Claude Code 2.1.358, two runs per setup, using the official example servers: filesystem, memory, everything, and sequential thinking.",
+   "headline": "The setup",
+   "body": "Claude Code 2.1.358 · Sonnet · 2 runs each"
+  },
+  {
+   "say": "With tool search on, which is the default, tool definitions load only when needed. Four servers added about two thousand two hundred tokens.",
+   "headline": "Tool search ON (default)",
+   "stat": "+2,213"
+  },
+  {
+   "say": "Turn it off with ENABLE_TOOL_SEARCH equals false, and the same four servers added over seventeen thousand.",
+   "headline": "Tool search OFF",
+   "rows": [
+    [
+     "1 server",
+     "+6,440"
+    ],
+    [
+     "2 servers",
+     "+9,431"
+    ],
+    [
+     "4 servers",
+     "+17,072"
+    ]
+   ],
+   "highlight": 2
+  },
+  {
+   "say": "Then I counted lines in a file both ways. The CLI took two turns and cost under a cent. MCP took three turns, because it first had to load the tool schema, and cost about three times more.",
+   "headline": "Same task: CLI vs MCP",
+   "rows": [
+    [
+     "CLI (wc)",
+     "2 turns · $0.0070"
+    ],
+    [
+     "MCP",
+     "3 turns · $0.0213"
+    ]
+   ],
+   "highlight": 0
+  },
+  {
+   "say": "So check that setting before you blame MCP. And for small jobs, a command the model already knows is cheaper. Full numbers in the description.",
+   "headline": "Check the setting first",
+   "body": "Small sample. Treat it as a direction, not a benchmark."
+  }
+ ],
+ "sources": [
+  "https://code.claude.com/docs/en/agent-sdk/tool-search",
+  "https://github.com/modelcontextprotocol/servers"
+ ]
+}

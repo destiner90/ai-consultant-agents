@@ -9,3 +9,5 @@ node_modules/
 .obsidian/workspace*.json
 .obsidian/cache
 thumbnails/
+outputs/shorts/build/
+outputs/shorts/videos/*.mp4

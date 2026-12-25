@@ -1,0 +1,20 @@
+{
+ "slug": "mcp-vs-cli-token-cost-measured",
+ "script": "outputs/shorts/scripts/2026-12-25_mcp-vs-cli-token-cost-measured.json",
+ "video": "outputs/shorts/videos/mcp-vs-cli-token-cost-measured.mp4",
+ "title": "4 MCP servers: 2,000 extra tokens or 17,000? One setting decides #Shorts",
+ "description": "I attached four reference MCP servers to Claude Code 2.1.358 and logged the input tokens of a trivial prompt, with tool search on and off. Then I ran the same small task through a CLI command and through MCP.\n\nSources:\n- https://code.claude.com/docs/en/agent-sdk/tool-search\n- https://github.com/modelcontextprotocol/servers\n\nNarration is an AI voice (Kokoro TTS). The script was drafted with AI help from a written, sourced post and checked before publishing.\n\n#Shorts #MCP #ClaudeCode #AIagents",
+ "tags": [
+  "MCP",
+  "Claude Code",
+  "AI agents",
+  "LLM cost",
+  "tool search"
+ ],
+ "category_id": "28",
+ "privacy": "private",
+ "synthetic_media": false,
+ "language": "en",
+ "seconds": 55.7,
+ "tts": "kokoro"
+}

@@ -28,7 +28,7 @@ claude -p "$PROMPT" \
   --output-format json \
   --max-budget-usd "$BUDGET" \
   --permission-mode acceptEdits \
-  --allowedTools "Read Write Edit Glob Grep WebSearch WebFetch Bash(python3 scripts/graph_tool.py *) Bash(python3 scripts/velog_gate.py *) Bash(python scripts/velog_gate.py *) Bash(python scripts/graph_tool.py *) Bash(node scripts/render_figure.mjs *) Bash(node scripts/make_thumbnail.mjs *)" \
+  --allowedTools "Read Write Edit Glob Grep WebSearch WebFetch Bash(python3 scripts/graph_tool.py *) Bash(python3 scripts/velog_gate.py *) Bash(python scripts/velog_gate.py *) Bash(python scripts/graph_tool.py *) Bash(node scripts/render_figure.mjs *) Bash(node scripts/make_thumbnail.mjs *) Bash(python3 scripts/shorts_gate.py *) Bash(python scripts/shorts_gate.py *)" \
   > "$OUT"
 
 python3 - "$OUT" "$AGENT" >> logs/usage.jsonl <<'PY'
@@ -41,6 +41,10 @@ print(json.dumps(r, ensure_ascii=False))
 # velog 에이전트 비용은 git에 올라가는 장부에도 남긴다 (다른 PC·클라우드 실행분까지 예산에 반영)
 if r["agent"] in ("trend-scout", "velog-writer", "velog-writer-lite"):
     with open("outputs/velog/usage.jsonl", "a", encoding="utf-8") as f:
+        f.write(json.dumps({k: r.get(k) for k in ("agent", "total_cost_usd", "ts", "session_id")}, ensure_ascii=False) + "\n")
+# 쇼츠 대본 비용은 쇼츠 장부에 따로 남긴다 (scripts/shorts_plan.py가 월 예산 판단에 쓴다)
+if r["agent"] == "shorts-writer":
+    with open("outputs/shorts/usage.jsonl", "a", encoding="utf-8") as f:
         f.write(json.dumps({k: r.get(k) for k in ("agent", "total_cost_usd", "ts", "session_id")}, ensure_ascii=False) + "\n")
 PY
 
