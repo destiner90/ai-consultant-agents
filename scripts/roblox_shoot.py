@@ -54,12 +54,75 @@ BOB_TITLES = [
     "Will Bob survive {b} next to {n} blocks?",
     "Bob stands next to {n} blocks. Then {b}.",
 ]
-SCENE_LIST = ("bob_tower", "tower_blast")
+SCENE_LIST = ("landmark_wreck", "bob_tower", "tower_blast")
+
+# "Bob vs Landmarks" 시리즈: 오래된 공공 건축물만 쓴다(블록으로 단순화한 직접 만든 모형).
+LANDMARKS = {
+    "eiffel": ("EIFFEL TOWER", "the Eiffel Tower"),
+    "pisa": ("LEANING TOWER OF PISA", "the Leaning Tower of Pisa"),
+    "bigben": ("BIG BEN", "Big Ben"),
+    "pyramid": ("GREAT PYRAMID", "the Great Pyramid"),
+    "colosseum": ("COLOSSEUM", "the Colosseum"),
+    "tajmahal": ("TAJ MAHAL", "the Taj Mahal"),
+}
+WEAPONS = {  # 화면 표시, 문장 속 표현
+    "meteor": ("METEOR SHOWER", "a meteor shower"),
+    "rocket": ("ROCKET BARRAGE", "a rocket barrage"),
+    "wrecking": ("WRECKING BALL", "a wrecking ball"),
+    "tnt": ("TNT", "TNT"),
+    "bowling": ("GIANT BOWLING BALL", "a giant bowling ball"),
+}
+LANDMARK_TITLES = [
+    "Can Bob destroy {name}?",
+    "Bob vs {name}: how much is left?",
+    "Bob used {weapon} on {name}",
+    "Will {name} survive {weapon}?",
+]
 
 
 def default_scene():
-    s = RCFG.get("scene", "bob_tower")
-    return s if s in SCENE_LIST else "bob_tower"
+    s = RCFG.get("scene", "landmark_wreck")
+    return s if s in SCENE_LIST else "landmark_wreck"
+
+
+def recent_landmarks(n=4):
+    if not LOGBOOK.exists():
+        return []
+    out = []
+    for line in LOGBOOK.read_text(encoding="utf-8").splitlines():
+        try:
+            lm = json.loads(line).get("landmark")
+        except json.JSONDecodeError:
+            continue
+        if lm:
+            out.append(lm)
+    return out[-n:]
+
+
+def make_landmark_variant(seed, episode=1, recent=()):
+    r = random.Random(seed)
+    choices = [k for k in LANDMARKS if k not in recent] or list(LANDMARKS)
+    lm = r.choice(choices)
+    wp = r.choice(list(WEAPONS))
+    v = {
+        "scene": "landmark_wreck", "seed": seed, "landmark": lm, "weapon": wp, "episode": int(episode),
+        "bobAngle": r.randint(0, 359), "clockTime": r.choice([9.5, 12, 14.5, 17.2]),
+        "introSeconds": 3.5, "weaponSeconds": 3, "countdownSeconds": 3,
+        "waveSeconds": [4, 4, 6], "resultSeconds": 4, "outroSeconds": 3,
+        "landmarkName": LANDMARKS[lm][0], "weaponName": WEAPONS[wp][0],
+        "camera": {"fov": r.choice([45, 50, 55]), "orbitDegPerSec": r.choice([-9, -6, 6, 9]),
+                   "startAngle": r.randint(0, 359), "heightFactor": r.choice([0.25, 0.35, 0.5])},
+    }
+    v["title"] = r.choice(LANDMARK_TITLES).format(name=LANDMARKS[lm][1], weapon=WEAPONS[wp][1])
+    v["title"] = v["title"][0].upper() + v["title"][1:]
+    return v
+
+
+def landmark_timeline(v):
+    """영상 시작(검은 화면이 걷힌 순간) 기준 초: 마지막 공격 시작, 결과 끝(=다시보기 넣을 곳), 끝."""
+    final = v["introSeconds"] + v["weaponSeconds"] + v["countdownSeconds"] + sum(v["waveSeconds"][:2])
+    insert = final + v["waveSeconds"][2] + v["resultSeconds"]
+    return {"final": final, "replay": (final + 0.3, final + 3.3), "insert": insert, "end": insert + v["outroSeconds"]}
 
 
 def next_episode(scene):
@@ -82,6 +145,8 @@ def blasts_text(k):
 def make_variant(seed, scene=None, episode=1):
     """하루치 변형. 모양·크기·폭발 수·카메라·색이 매번 달라진다(반복 콘텐츠 방지)."""
     scene = scene or default_scene()
+    if scene == "landmark_wreck":
+        return make_landmark_variant(seed, episode, recent_landmarks())
     r = random.Random(seed)
     shape = r.choice(["tower", "tower", "pyramid", "wall"])
     width = r.randint(4, 8) if shape != "wall" else r.randint(10, 16)
@@ -119,6 +184,8 @@ def count_bricks(v):
 
 
 def lua_value(x):
+    if isinstance(x, (list, tuple)):
+        return "{ " + ", ".join(lua_value(i) for i in x) + " }"
     if isinstance(x, bool):
         return "true" if x else "false"
     if isinstance(x, (int, float)):
@@ -130,6 +197,11 @@ def lua_value(x):
 
 def render_sources(v, out_dir):
     """장면 템플릿의 --@PARAMS / --@CAMERA 표를 실제 값으로 바꿔 out_dir에 쓴다."""
+    if v["scene"] == "landmark_wreck":
+        keys = ["seed", "landmark", "weapon", "episode", "bobAngle", "clockTime", "introSeconds", "weaponSeconds",
+                "countdownSeconds", "waveSeconds", "resultSeconds", "outroSeconds", "title", "landmarkName", "weaponName"]
+        ptable = "{\n\t" + ", ".join(f"{k} = {lua_value(v[k])}" for k in keys) + ",\n}"
+        return _write_sources(v, out_dir, ptable)
     keys = ["seed", "shape", "width", "depth", "layers", "blasts", "radius", "pressure",
             "introSeconds", "watchSeconds", "resultSeconds", "title"]
     if v["scene"] == "bob_tower":
@@ -138,6 +210,10 @@ def render_sources(v, out_dir):
     body = ", ".join(f"{k} = {lua_value(val)}" for k, val in params.items())
     pal = ", ".join(f"Color3.fromRGB({a}, {b}, {c})" for a, b, c in v["palette"])
     ptable = "{\n\t" + body + ",\n\tbrick = Vector3.new(4, 2, 4),\n\tpalette = { " + pal + " },\n}"
+    return _write_sources(v, out_dir, ptable)
+
+
+def _write_sources(v, out_dir, ptable):
     ctable = "{\n\t" + ", ".join(f"{k} = {lua_value(val)}" for k, val in v["camera"].items()) + ",\n}"
 
     def sub(src, marker, table):
@@ -155,6 +231,8 @@ def render_sources(v, out_dir):
 
 
 def scene_seconds(v):
+    if v["scene"] == "landmark_wreck":
+        return 1.5 + landmark_timeline(v)["end"]
     return 1.5 + v["introSeconds"] + v["blasts"] * 0.35 + v["watchSeconds"] + v["resultSeconds"] + v.get("outroSeconds", 0)
 
 
@@ -248,6 +326,85 @@ def contact_sheet(recording, out_png):
     return out_png
 
 
+def font_file():
+    """drawtext용 굵은 글꼴. 없으면 None (글자 없이 편집)."""
+    for f in ("C:/Windows/Fonts/arialbd.ttf", "C:/Windows/Fonts/segoeuib.ttf",
+              "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", "/System/Library/Fonts/Supplemental/Arial Bold.ttf"):
+        if Path(f).exists():
+            return f.replace("\\", "/").replace(":", "\\:")
+    return None
+
+
+def pick_music():
+    d = RCFG.get("music_dir") or ""
+    if not d or not Path(d).is_dir():
+        return None
+    files = sorted(f for f in Path(d).iterdir() if f.suffix.lower() in (".mp3", ".wav", ".m4a", ".ogg"))
+    return random.choice(files) if files else None
+
+
+def probe_seconds(video):
+    p = subprocess.run([ffmpeg(), "-hide_banner", "-i", str(video)], capture_output=True, text=True, encoding="utf-8", errors="replace")
+    m = re.search(r"Duration: (\d+):(\d+):([\d.]+)", p.stderr)
+    return round(int(m.group(1)) * 3600 + int(m.group(2)) * 60 + float(m.group(3)), 1) if m else None
+
+
+def render_edit(recording, start, end, vf, voice, out, tl=None):
+    """잘라 내기 + 세로 화면 + (있으면) 슬로모션 다시보기 + 제목 음성 + 배경음악 + 음량 맞추기."""
+    inputs = ["-ss", f"{start:.3f}", "-to", f"{end:.3f}", "-i", str(recording)]
+    n = 1
+    game_audio = has_audio(recording)
+    if game_audio:
+        ga = "[0:a]aresample=48000,aformat=channel_layouts=stereo,highpass=f=40[ga0]"
+    else:
+        inputs += ["-f", "lavfi", "-t", f"{end - start:.3f}", "-i", "anullsrc=r=48000:cl=stereo"]
+        ga = f"[{n}:a]anull[ga0]"
+        n += 1
+    chains = [f"[0:v]{vf}[v0]", ga]
+    length = end - start
+    if tl and tl["insert"] < length - 0.5 and tl["replay"][1] < length:
+        ra, rb = tl["replay"]
+        ins = tl["insert"]
+        font = font_file()
+        text = (f",drawtext=fontfile='{font}':text='REPLAY  0.5x':x=(w-tw)/2:y=h*0.12:fontsize=86:"
+                "fontcolor=white:borderw=6:bordercolor=black") if font else ""
+        chains += [
+            "[v0]split=3[va][vr][vc]",
+            f"[va]trim=0:{ins:.3f},setpts=PTS-STARTPTS[v1]",
+            f"[vr]trim={ra:.3f}:{rb:.3f},setpts=2*(PTS-STARTPTS),fps=30,"
+            f"crop=iw*0.82:ih*0.82:(iw-iw*0.82)/2:(ih-ih*0.82)/2,scale=1080:1920,setsar=1,eq=saturation=1.15{text}[v2]",
+            f"[vc]trim=start={ins:.3f},setpts=PTS-STARTPTS[v3]",
+            "[ga0]asplit=3[aa][ar][ac]",
+            f"[aa]atrim=0:{ins:.3f},asetpts=PTS-STARTPTS[a1]",
+            f"[ar]atrim={ra:.3f}:{rb:.3f},asetpts=PTS-STARTPTS,asetrate=24000,aresample=48000[a2]",
+            f"[ac]atrim=start={ins:.3f},asetpts=PTS-STARTPTS[a3]",
+            "[v1][a1][v2][a2][v3][a3]concat=n=3:v=1:a=1[vout][gam]",
+        ]
+    else:
+        chains += ["[v0]null[vout]", "[ga0]anull[gam]"]
+    mix = ["[gam]volume=0.9[g]"]
+    labels = ["[g]"]
+    if voice:
+        inputs += ["-i", str(voice)]
+        mix.append(f"[{n}:a]aresample=48000,aformat=channel_layouts=stereo,adelay=250|250,volume=1.7[vo]")
+        labels.append("[vo]")
+        n += 1
+    music = pick_music()
+    if music:
+        inputs += ["-stream_loop", "-1", "-i", str(music)]
+        mix.append(f"[{n}:a]aresample=48000,aformat=channel_layouts=stereo,volume=0.12[mu]")
+        labels.append("[mu]")
+        n += 1
+        print(f"배경음악: {Path(music).name}")
+    mix.append(f"{''.join(labels)}amix=inputs={len(labels)}:duration=first:normalize=0,"
+               "loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000[aout]")
+    graph = ";".join(chains + mix)
+    cmd = [ffmpeg(), "-y", "-hide_banner", "-loglevel", "error", *inputs, "-filter_complex", graph,
+           "-map", "[vout]", "-map", "[aout]", "-c:v", "libx264", "-preset", "medium", "-crf", "19",
+           "-r", "30", "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-movflags", "+faststart", "-shortest", str(out)]
+    subprocess.run(cmd, check=True)
+
+
 def post(recording, shot_id, variant):
     recording = Path(recording)
     work = BUILD / f"roblox-{shot_id}"
@@ -266,28 +423,26 @@ def post(recording, shot_id, variant):
         if crop:
             print(f"게임 화면 자동 감지: x={crop[0]} y={crop[1]} {crop[2]}x{crop[3]}")
     pre = f"crop={crop[2]}:{crop[3]}:{crop[0]}:{crop[1]}," if crop else ""
-    vf = pre + "crop=trunc(ih*9/16/2)*2:ih:(iw-trunc(ih*9/16/2)*2)/2:0,scale=1080:1920,fps=30,format=yuv420p"
+    vf = pre + "crop=trunc(ih*9/16/2)*2:ih:(iw-trunc(ih*9/16/2)*2)/2:0,scale=1080:1920,setsar=1,fps=30,format=yuv420p"
     voice = hook_voice(variant["title"], work / "hook.wav")
     out = VIDS / f"roblox-{shot_id}.mp4"
     VIDS.mkdir(parents=True, exist_ok=True)
-    cmd = [ffmpeg(), "-y", "-hide_banner", "-loglevel", "error", "-ss", f"{start:.3f}", "-to", f"{end:.3f}", "-i", str(recording)]
-    game_audio = has_audio(recording)
-    if voice:
-        cmd += ["-i", str(voice)]
-    if game_audio and voice:
-        af = "[0:a]volume=0.8[g];[1:a]adelay=300|300,volume=1.6[v];[g][v]amix=inputs=2:duration=first:normalize=0[a]"
-        cmd += ["-filter_complex", f"[0:v]{vf}[vv];{af}", "-map", "[vv]", "-map", "[a]"]
-    elif voice:
-        cmd += ["-filter_complex", f"[0:v]{vf}[vv];[1:a]adelay=300|300,apad[a]", "-map", "[vv]", "-map", "[a]", "-shortest"]
-    elif game_audio:
-        cmd += ["-vf", vf]
-    else:
-        cmd += ["-f", "lavfi", "-i", "anullsrc=r=48000:cl=stereo", "-vf", vf, "-map", "0:v", "-map", "1:a", "-shortest"]
-    cmd += ["-c:v", "libx264", "-preset", "medium", "-crf", "20", "-c:a", "aac", "-b:a", "160k", "-ar", "48000",
-            "-movflags", "+faststart", str(out)]
-    subprocess.run(cmd, check=True)
+    tl = landmark_timeline(variant) if variant.get("scene") == "landmark_wreck" else None
+    render_edit(recording, start, end, vf, voice, out, tl)
+    seconds = probe_seconds(out)
 
-    if variant.get("scene") == "bob_tower":
+    if variant.get("scene") == "landmark_wreck":
+        name = LANDMARKS[variant["landmark"]][1]
+        desc = "\n\n".join([
+            f"Bob vs Landmarks #{variant['episode']}: Bob takes on {name} with {WEAPONS[variant['weapon']][1]}. "
+            "Every block falls with real physics, so every run ends differently. Watch the slow-motion replay at the end.",
+            "The landmark is a simplified block model I built myself in my own Roblox Studio place "
+            "(AI-assisted scripting). Bob is my original character. Title voice: AI (Kokoro TTS).",
+            "Which landmark should Bob take on next? Comment below.",
+            "#Shorts #physics #destruction",
+        ])
+        tags = ["Bob vs Landmarks", name.replace("the ", ""), "physics", "destruction", "simulation", "satisfying"]
+    elif variant.get("scene") == "bob_tower":
         desc = "\n\n".join([
             f"Experiment #{variant['episode']} in Bob's Block Lab: {variant['count']} blocks, "
             f"{blasts_text(variant['blasts'])}, real physics. Does Bob make it? Watch to the end.",
@@ -313,7 +468,7 @@ def post(recording, shot_id, variant):
         "tags": tags,
         "category_id": str(RCFG.get("category_id", "20")), "privacy": "private",
         "synthetic_media": False, "made_for_kids": bool(RCFG.get("made_for_kids", False)),
-        "language": "en", "seconds": round(end - start, 1), "variant": variant,
+        "language": "en", "seconds": seconds, "variant": variant,
     }
     (VIDS / f"roblox-{shot_id}.json").write_text(json.dumps(meta, ensure_ascii=False, indent=1), encoding="utf-8")
     print(f"✓ {meta['video']} ({meta['seconds']}초, 자른 구간 {start:.1f}~{end:.1f}s)")

@@ -142,14 +142,14 @@ import roblox_shoot  # noqa: E402
 
 
 def test_roblox_variants_differ_and_count():
-    a, b = roblox_shoot.make_variant(1), roblox_shoot.make_variant(2)
+    a, b = roblox_shoot.make_variant(1, "tower_blast"), roblox_shoot.make_variant(2, "tower_blast")
     assert a != b
     assert a["count"] == roblox_shoot.count_bricks(a) > 0
     assert str(a["count"]) in a["title"]
 
 
 def test_roblox_render_sources_replaces_tables(tmp_path):
-    v = roblox_shoot.make_variant(7)
+    v = roblox_shoot.make_variant(7, "tower_blast")
     s, c = roblox_shoot.render_sources(v, tmp_path)
     src, cli = s.read_text(), c.read_text()
     assert "--@PARAMS" not in src and f"seed = 7" in src and v["title"] in src
@@ -182,3 +182,16 @@ def test_roblox_bob_variant_and_sources(tmp_path):
     assert "episode = 3" in src and f"bobDistance = {v['bobDistance']}" in src and "--@PARAMS" not in src
     old = roblox_shoot.make_variant(5, "tower_blast")
     assert "episode" not in old and "Bob" not in old["title"]
+
+
+def test_landmark_variant_timeline_and_sources(tmp_path):
+    v = roblox_shoot.make_landmark_variant(3, 2, recent=list(roblox_shoot.LANDMARKS)[:5])
+    assert v["landmark"] == list(roblox_shoot.LANDMARKS)[5]  # 최근에 쓴 건축물은 피한다
+    assert v["episode"] == 2 and v["title"][0].isupper()
+    tl = roblox_shoot.landmark_timeline(v)
+    total = tl["end"] + (tl["replay"][1] - tl["replay"][0]) * 2  # 다시보기는 0.5배속(2배 길이)
+    assert 30 <= total <= 40
+    s, c = roblox_shoot.render_sources(v, tmp_path)
+    src = s.read_text()
+    assert "waveSeconds = { 4, 4, 6 }" in src and f'landmark = "{v["landmark"]}"' in src and "--@PARAMS" not in src
+    assert "--@CAMERA" not in c.read_text()
