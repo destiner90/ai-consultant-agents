@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Manus 구슬 레이스 작업 순서</title>
+<meta name="claude:search" content="A step-by-step workbook for making a marble race YouTube Short with the Manus AI agent: setup, project instructions and task prompts with copy buttons, a review checklist, fix requests, private upload and reusing the generated code. Each step has a checkbox and the page remembers progress. Looks like a race track with four colored marbles advancing as steps are completed.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#101418);--ink:light-dark(#15181c,#eef1f4);--mut:light-dark(#5b6470,#a3adb8);--line:light-dark(#e3e7ec,#2a323b);--card:light-dark(#f6f8fa,#171d23);--track:light-dark(#ff8a1f,#ff9a3d);--red:#e8423f;--blue:#2f86f6;--yel:#f2b705;--grn:#21b866;--ok:light-dark(#128a4b,#3fd082)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Black Han Sans","Noto Sans KR",sans-serif;font-weight:400;line-height:1.1;margin:0}
+h1{font-size:clamp(32px,6vw,50px)}h2{font-size:24px}
+main{max-width:860px;margin:0 auto;padding:0 18px 64px}
+header{padding:28px 0 8px}
+.lede{color:var(--mut);margin:10px 0 0;max-width:62ch}
+#track{width:100%;height:170px;display:block;margin:14px 0 4px}
+.bar{display:flex;align-items:center;gap:12px;font-weight:600}
+.meter{flex:1;height:12px;border-radius:99px;background:var(--line);overflow:hidden}
+.meter i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--red),var(--blue),var(--yel),var(--grn));transition:width .4s}
+.how{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px;margin:22px 0 8px}
+.how div{background:var(--card);border-radius:14px;padding:14px 16px}
+.how b{display:block;font-size:17px}
+.how span{color:var(--mut);font-size:15px}
+.step{border-top:1px solid var(--line);padding:22px 0 8px}
+.head{display:flex;gap:12px;align-items:flex-start}
+.head label{display:flex;gap:12px;align-items:flex-start;cursor:pointer;flex:1}
+.head input{width:26px;height:26px;margin:2px 0 0;accent-color:var(--grn);flex:none}
+.num{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:800}
+.done h2{color:var(--ok)}
+.meta{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 0 46px}
+.tag{background:var(--card);border-radius:99px;padding:3px 12px;font-size:14px}
+.body{margin-left:46px}
+.body ol,.body ul{padding-left:20px;margin:10px 0}
+.body li{margin:4px 0}
+pre{background:var(--card);border-radius:12px;padding:14px;white-space:pre-wrap;word-break:break-word;font:13.5px/1.55 ui-monospace,Consolas,monospace;max-height:220px;overflow:auto;margin:10px 0}
+button{font:600 15px "Noto Sans KR",sans-serif;min-height:44px;padding:0 18px;border-radius:12px;border:0;background:var(--ink);color:var(--bg);cursor:pointer}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+button.ok{background:var(--ok)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.checks{list-style:none;padding:0}
+.checks li::before{content:"✔ ";color:var(--ok)}
+.note{color:var(--mut);font-size:14px}
+a{color:var(--blue)}
+.form{display:grid;gap:12px;margin-top:10px}
+.form label{display:grid;gap:4px;font-weight:600}
+.form input,.form textarea{font:16px "Noto Sans KR",sans-serif;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.form textarea{min-height:90px}
+@media(max-width:600px){.meta,.body{margin-left:0}}
+@media(prefers-reduced-motion:reduce){.meter i,.mb{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<h1>Manus로 만드는<br>구슬 레이스 1회차</h1>
+<p class="lede">위에서부터 한 단계씩 하고 체크하세요. 지시문은 <b>복사</b> 버튼으로 가져가 Manus에 붙여 넣으면 됩니다. 체크 상태는 이 브라우저에 저장됩니다.</p>
+<svg id="track" viewBox="0 0 800 170" role="img" aria-label="진행도: 단계를 마칠수록 구슬이 결승선으로 다가갑니다">
+<path id="tp" d="M30 130 C 160 130, 160 40, 300 40 S 460 130, 560 120 S 700 40, 770 60" fill="none" stroke="var(--track)" stroke-width="18" stroke-linecap="round"/>
+<path d="M30 130 C 160 130, 160 40, 300 40 S 460 130, 560 120 S 700 40, 770 60" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="2" stroke-dasharray="10 10"/>
+<g transform="translate(770 60)"><rect x="-6" y="-26" width="12" height="52" fill="#222"/><rect x="-6" y="-26" width="6" height="13" fill="#fff"/><rect x="0" y="-13" width="6" height="13" fill="#fff"/><rect x="-6" y="0" width="6" height="13" fill="#fff"/><rect x="0" y="13" width="6" height="13" fill="#fff"/></g>
+<g id="mbs"></g>
+</svg>
+<div class="bar"><span id="pct">0 / 0 단계</span><div class="meter"><i id="mi"></i></div></div>
+<div class="how">
+<div><b>영상 생성 말고 코드로</b><span>Manus가 물리 시뮬레이션 코드를 짜서 렌더링합니다. 색이 안 바뀌고 순위가 진짜입니다.</span></div>
+<div><b>지시 두 번이면 1회차</b><span>공통 지시문 한 번, 1회차 지시 한 번. 나머지는 확인과 수정 요청입니다.</span></div>
+<div><b>계정은 주지 않기</b><span>Google·YouTube 로그인은 Manus에 맡기지 않습니다. 업로드는 직접 합니다.</span></div>
+</div>
+</header>
+<section id="steps"></section>
+</main>
+<script>
+{
+const D = {"b": ["You are building a daily YouTube Shorts series called \"Marble Race League\".\n\nHard rules:\n- Everything is generated by code (Python). Do NOT use AI image or video generation for the race itself.\n- Output video: 1080x1920 (vertical 9:16), 30 fps, H.264 MP4, AAC audio, 40-50 seconds total.\n- The 8 marbles and their exact colors never change:\n  RED #EB3434, BLUE #2878FF, YELLOW #FFD228, GREEN #28C85A, PURPLE #9646E6, ORANGE #FF821E, CYAN #28DCE6, WHITE #F5F5F5.\n- Real 2D physics (use pymunk). Results must come from the simulation, never be scripted.\n- Every race is reproducible from a seed: the same seed must give the same course and the same result.\n- No copyrighted music, no brand names or logos, no real people. Sound effects must be synthesized in code (numpy) or be silence.\n- On-screen English text only, large and readable on a phone, inside safe margins (top 8%, bottom 15% kept clear of important text).\n- Always deliver: the MP4, a result.json (order, finish times, eliminated marbles, season points), the full source code as a zip, and a short README saying how to re-run with a new seed and standings.\n- Before delivering, verify your own output: extract frames at 1s, 10s, 25s and the last second, look at them, and check duration, resolution and that all 8 marbles are visible and correctly colored. Fix problems before reporting.", "Create Race 1 of the Marble Race League. Seed: 1001. City theme: NEW YORK (blocky skyline silhouettes in the background, golden-hour sky gradient).\n\nCourse (vertical, top to bottom, fits the 9:16 frame; the camera scrolls down following the leader):\n1. Start box at the top: 8 marbles in a row behind a gate, random lane order from the seed.\n2. Zigzag ramps going down (4-6 slopes, alternating direction), with slightly different angles each race.\n3. A peg field (plinko pegs) that mixes the order.\n4. A spinning paddle wheel or a moving bumper (one obstacle chosen by the seed).\n5. A trap door or a gap on one ramp: a marble that falls through is OUT (show \"<COLOR> IS OUT!\").\n6. A final straight with a checkered finish line and a catch area.\nTune the course so the race itself lasts 22-30 seconds and at least 6 marbles usually finish. If a marble is stuck for more than 1.5 s, give it a tiny nudge along the ramp.\n\nVideo timeline:\n- 0-3 s: title \"PICK YOUR MARBLE!\" over a slow pan of the 8 marbles, kicker \"RACE 1 · NEW YORK\".\n- 3-6 s: countdown 3, 2, 1, GO! (gate opens).\n- Race: smooth camera following the leading marble; a live leaderboard (rank, color dot, name) in the top-left; marble names under each marble in small text; short colored motion trails.\n- When the winner crosses: \"<COLOR> WINS!\" and, if the gap to 2nd is under 0.3 s, \"PHOTO FINISH!\".\n- Then a 3-second slow-motion replay (0.5x) of the last 2 seconds before the finish, labeled \"REPLAY 0.5x\".\n- Result screen (5 s): podium top 3 and a SEASON TABLE (points 10-8-6-5-4-3-2-1, OUT = 0). This is race 1, so standings start at 0.\n- Outro (2 s): \"Did your marble win? Comment below!\"\n\nSound: synthesized rolling noise, peg clicks, countdown beeps, a rising tone near the finish, a short win sting. Normalize loudness to about -14 LUFS.\n\nDeliver: race-01.mp4, result-01.json, source code zip, README. Then tell me in a short list: race length, winner, eliminated marbles, anything you could not do.", "The race part is too short/long. Re-tune the course (slope angles and length) so the race lasts 22-30 seconds with the same seed style, re-render, and re-verify.", "The camera is too shaky. Smooth the follow camera (ease toward the leader with a 0.6 s lag), never cut more than once per 3 seconds, and keep the leader in the middle third of the frame.", "Text is too small / cut off on a phone. Make the title at least 90 px tall, the leaderboard rows at least 44 px, keep all text inside 6% side margins, re-render.", "Too many / no marbles are OUT. Adjust the trap so on average 1 marble (sometimes 0 or 2) is eliminated per race.", "8 marbles, 1 city, real physics. Which marble did you pick? Comment below!\n\nEvery race is a physics simulation: the result is never scripted. Course and video generated with code written with AI assistance. Sound effects synthesized.\n\nSeason table updates every race.\n\n#marblerace #shorts #physics", "Use the same code as Race 1 (do not redesign). Render Race 2 with seed 1002, city theme TOKYO.\nSeason standings before this race (from result-01.json): <여기에 result-01.json의 season 부분을 붙여 넣기>\nDeliver race-02.mp4 and result-02.json, and verify as before.", "[Manus 1회차 결과]\n시작 크레딧 → 끝 크레딧:\n걸린 시간(분):\n수정 요청 횟수와 내용:\n영상 길이 / 우승 / 탈락:\n좋았던 점 / 아쉬운 점:"]};
+const C = ['var(--red)','var(--blue)','var(--yel)','var(--grn)'];
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pre = (id, text) => `<pre id="${id}">${esc(text)}</pre>`;
+const copyBtn = (id, label) => `<button data-copy="${id}">${label || '복사'}</button>`;
+const ul = a => `<ul class="checks">${a.map(x => `<li>${esc(x)}</li>`).join('')}</ul>`;
+const box = (id, text, label) => pre(id, text) + `<div class="row">${copyBtn(id, label)}</div>`;
+const S = [
+ {t:'준비하기', b:`<ol>
+<li><a href="https://manus.im">manus.im</a>에 가입하고 직접 로그인합니다.</li>
+<li>처음에는 <b>무료 또는 가장 낮은 플랜</b>으로 1회차만 시험합니다. 요금은 <a href="https://manus.im/pricing">요금 페이지</a>에서 확인하세요.</li>
+<li><b>시작 크레딧</b>을 맨 아래 기록 칸에 적습니다.</li></ol>
+<p><b>보안</b>: Manus가 Google·YouTube 로그인이나 계정 연결을 요구하면 거절하고, 파일만 만들어 달라고 합니다.</p>`},
+ {t:'프로젝트 만들고 공통 지시문 넣기', meta:['한 번만'], b:`<p><b>프로젝트(Project)</b> 기능이 보이면 <b>Marble Race League</b> 프로젝트를 만들고, 아래 지시문을 프로젝트 지시문(Instructions)에 붙여 넣습니다. 프로젝트 기능이 없으면 3단계 지시문 맨 앞에 함께 붙여 넣습니다.</p>${box('p0', D.b[0], '공통 지시문 복사')}`},
+ {t:'1회차 작업 지시 보내기', meta:['새 작업(Task)'], b:`<p>프로젝트 안에서 새 작업을 열고 아래를 붙여 넣어 보냅니다. Manus가 코드를 짜고, 렌더링하고, 스스로 검사할 때까지 기다립니다. 중간에 질문하면 답해 줍니다.</p>${box('p1', D.b[1], '1회차 지시 복사')}`},
+ {t:'결과 파일 받기', b:`<p>Manus가 끝났다고 하면 아래 4개가 있는지 보고 모두 <b>다운로드</b>합니다.</p>${ul(['race-01.mp4 (영상)','result-01.json (순위·시간·탈락·시즌 점수)','소스 코드 zip','README (다시 실행하는 방법)'])}<p class="note">빠진 파일이 있으면 "Please also deliver &lt;파일 이름&gt;."이라고 요청합니다.</p>`},
+ {t:'휴대폰으로 영상 확인', b:ul(['40~50초, 세로 화면이다','구슬 8개 색이 끝까지 그대로다','첫 3초 안에 "PICK YOUR MARBLE!"이 보인다','실시간 순위표가 실제 순서와 맞는다','우승 장면, 슬로모션 다시보기, 시즌 순위표가 나온다','글자가 화면 밖으로 잘리지 않는다','합성 효과음만 쓰였고 소리 크기가 알맞다','result-01.json의 1등이 영상 속 1등과 같다'])},
+ {t:'필요할 때만: 수정 요청', meta:['문제 있을 때'], b:`<p>5단계에서 문제가 보이면 맞는 문장을 복사해 같은 작업에 보냅니다. 한 번에 1~2개씩 요청하는 편이 정확합니다.</p>
+<p><b>레이스가 너무 짧거나 길 때</b></p>${box('x0', D.b[2])}
+<p><b>카메라가 정신없을 때</b></p>${box('x1', D.b[3])}
+<p><b>글자가 작거나 잘릴 때</b></p>${box('x2', D.b[4])}
+<p><b>탈락이 너무 많거나 없을 때</b></p>${box('x3', D.b[5])}`},
+ {t:'YouTube에 비공개로 올리기', b:`<ol><li>YouTube Studio → 만들기 → 동영상 업로드에서 <b>race-01.mp4</b>를 올립니다.</li>
+<li>제목 예시: <b>Pick your marble! Race 1: New York 🏁</b></li>
+<li>설명란 (복사해서 붙여 넣기):</li></ol>${box('ds', D.b[6], '설명 복사')}
+<ol start="4"><li>시청자층: 일반 시청자를 대상으로 만든 영상이면 <b>아동용 아님</b>을 고릅니다. 실제 대상에 맞게 정직하게 고르세요.</li>
+<li>변경되거나 합성된 콘텐츠: 실제 장면으로 착각할 영상이 아니므로 보통 <b>아니요</b>입니다.</li>
+<li>공개 범위는 <b>비공개</b>로 저장합니다. 확인한 뒤 공개 전환은 직접 합니다.</li></ol>`},
+ {t:'소스 코드를 Claude에게 넘기기', meta:['비용 절약'], b:`<p>받은 <b>소스 코드 zip</b>을 Claude 대화창에 올리고 "Manus 코드 받았어"라고 보내 주세요. Claude가 코드를 검토하고 저장소에 넣어, 2회차부터는 PC에서 시드·도시·순위만 바꿔 <b>무료로</b> 렌더링하게 연결합니다.</p>
+<p class="note">Manus로 계속 만들고 싶다면, 같은 프로젝트에서 아래 지시를 씁니다. 순위 자리에 result-01.json의 시즌 점수를 붙여 넣으세요.</p>${box('r2', D.b[7], '2회차 지시 복사')}`},
+ {t:'결과 기록하고 Claude에게 보내기', b:`<div class="form">
+<label for="f1">시작 크레딧 → 끝 크레딧<input id="f1" placeholder="예: 4000 → 2600"></label>
+<label for="f2">걸린 시간 (분)<input id="f2" inputmode="numeric" placeholder="예: 40"></label>
+<label for="f3">수정 요청 횟수와 내용<textarea id="f3" placeholder="예: 2번. 레이스가 15초로 짧아서 늘림, 글자 크기 키움"></textarea></label>
+<label for="f4">영상 길이 / 우승 / 탈락<input id="f4" placeholder="예: 46초 / GREEN / RED"></label>
+<label for="f5">좋았던 점 / 아쉬운 점<textarea id="f5"></textarea></label>
+</div><div class="row" style="margin-top:12px"><button id="rep">기록 내용 복사</button><span class="note">복사한 내용을 Claude 대화창에 붙여 넣어 주세요.</span></div>`}
+];
+const KEY = 'manus-race-01-steps';
+let done = [];
+try { done = JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) {}
+const root = document.getElementById('steps');
+root.innerHTML = S.map((s, i) => `<article class="step" id="s${i}"><div class="head"><label><input type="checkbox" id="k${i}"><span class="num" style="background:${C[i % 4]}">${i + 1}</span><h2>${esc(s.t)}</h2></label></div>${s.meta ? `<div class="meta">${s.meta.map(m => `<span class="tag">${esc(m)}</span>`).join('')}</div>` : ''}<div class="body">${s.b}</div></article>`).join('');
+const svgNS = 'http://www.w3.org/2000/svg', tp = document.getElementById('tp'), g = document.getElementById('mbs');
+const balls = C.map(c => { const b = document.createElementNS(svgNS, 'circle'); b.setAttribute('r', '11'); b.setAttribute('fill', c); b.setAttribute('stroke', '#fff'); b.setAttribute('stroke-width', '2'); b.classList.add('mb'); g.appendChild(b); return b; });
+const L = tp.getTotalLength();
+function draw() {
+  const n = S.filter((_, i) => document.getElementById('k' + i).checked).length, f = n / S.length;
+  document.getElementById('pct').textContent = `${n} / ${S.length} 단계`;
+  document.getElementById('mi').style.width = (f * 100) + '%';
+  balls.forEach((b, k) => { const p = tp.getPointAtLength(Math.max(0, Math.min(L, (f * 0.96 + 0.02 - k * 0.025) * L))); b.setAttribute('cx', p.x); b.setAttribute('cy', p.y); });
+  S.forEach((_, i) => document.getElementById('s' + i).classList.toggle('done', document.getElementById('k' + i).checked));
+}
+S.forEach((_, i) => { const k = document.getElementById('k' + i); k.checked = done.includes(i); k.addEventListener('change', () => { const d = S.map((_, j) => j).filter(j => document.getElementById('k' + j).checked); try { localStorage.setItem(KEY, JSON.stringify(d)); } catch (e) {} draw(); }); });
+draw();
+async function copy(text, btn) {
+  const old = btn.textContent;
+  try { await navigator.clipboard.writeText(text); btn.textContent = '복사됨 ✓'; btn.classList.add('ok'); }
+  catch (e) { const sel = getSelection(), r = document.createRange(); const el = btn.closest('.body').querySelector('pre'); if (el) { r.selectNodeContents(el); sel.removeAllRanges(); sel.addRange(r); } btn.textContent = '선택됨, Ctrl+C로 복사'; }
+  setTimeout(() => { btn.textContent = old; btn.classList.remove('ok'); }, 1800);
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('button[data-copy]');
+  if (b) copy(document.getElementById(b.dataset.copy).textContent, b);
+  if (e.target.id === 'rep') {
+    const v = i => document.getElementById(i).value.trim() || '-';
+    copy(`[Manus 1회차 결과]\n크레딧: ${v('f1')}\n걸린 시간(분): ${v('f2')}\n수정 요청: ${v('f3')}\n영상 길이/우승/탈락: ${v('f4')}\n좋았던 점/아쉬운 점: ${v('f5')}`, e.target);
+  }
+});
+const FK = 'manus-race-01-report';
+try { const r = JSON.parse(localStorage.getItem(FK) || '{}'); ['f1','f2','f3','f4','f5'].forEach(i => { if (r[i]) document.getElementById(i).value = r[i]; }); } catch (e) {}
+document.addEventListener('input', e => { if (/^f\d$/.test(e.target.id)) { try { const r = {}; ['f1','f2','f3','f4','f5'].forEach(i => r[i] = document.getElementById(i).value); localStorage.setItem(FK, JSON.stringify(r)); } catch (x) {} } });
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
