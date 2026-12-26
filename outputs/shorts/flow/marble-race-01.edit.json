@@ -1,0 +1,25 @@
+{
+  "cuts": 5,
+  "captions": [
+    {"cut": 1, "from": 0, "to": 3.0, "text": "PICK YOUR MARBLE", "y": 0.10, "size": 76},
+    {"cut": 1, "from": 0, "to": 3.0, "text": "IN 1 SECOND!", "y": 0.16, "size": 76, "color": "yellow"},
+    {"cut": 1, "from": 3.0, "to": 8, "text": "RACE 1 - NEW YORK", "y": 0.10, "size": 64},
+    {"cut": 2, "from": 0.5, "to": 8, "text": "1 BLUE  2 RED  3 GREEN  4 YELLOW", "y": 0.08, "size": 44},
+    {"cut": 3, "from": 4.0, "to": 8, "text": "SHORTCUT!?", "y": 0.12, "size": 84, "color": "yellow"},
+    {"cut": 4, "from": 3.0, "to": 8, "text": "BLUE IS OUT!", "y": 0.12, "size": 84, "color": "blue"},
+    {"cut": 5, "from": 1.0, "to": 4.5, "text": "PHOTO FINISH", "y": 0.12, "size": 84},
+    {"cut": 5, "from": 4.5, "to": 8, "text": "WINNER: GREEN", "y": 0.12, "size": 88, "color": "green"},
+    {"cut": 5, "from": 5.5, "to": 8, "text": "Did your marble win? Comment!", "y": 0.86, "size": 48}
+  ],
+  "sfx": [
+    {"cut": 1, "at": 0.0, "name": "whoosh", "gain": 0.6},
+    {"cut": 1, "at": 5.2, "name": "beep", "gain": 0.8},
+    {"cut": 1, "at": 6.0, "name": "beep_go", "gain": 0.9},
+    {"cut": 3, "at": 4.0, "name": "whoosh", "gain": 0.7},
+    {"cut": 4, "at": 1.0, "name": "riser", "gain": 0.6},
+    {"cut": 4, "at": 3.0, "name": "impact", "gain": 0.6},
+    {"cut": 5, "at": 1.0, "name": "riser", "gain": 0.7},
+    {"cut": 5, "at": 4.5, "name": "stinger", "gain": 1.6},
+    {"cut": 5, "at": 7.6, "name": "pop", "gain": 0.8}
+  ]
+}
